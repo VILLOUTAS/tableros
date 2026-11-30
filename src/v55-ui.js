@@ -20,7 +20,7 @@ const operationRole=ctx=>permitted(ctx.user,'tasks');
 const costEdit=ctx=>rolesOf(ctx.user).includes('superadmin')||(rolesOf(ctx.user).includes('admin')&&permitted(ctx.user,'costs'));
 export async function load55(ctx){
  v55.config=await ctx.api(internalUser(ctx.user)?'/api/v55/settings':'/api/v55/public-settings');
- if(ctx.user){v55.dispatches=(await ctx.api('/api/v55/dispatches')).dispatches;if(internalUser(ctx.user))v55.operations=await ctx.api('/api/v61/operations');}
+ if(ctx.user){v55.dispatches=(await ctx.api('/api/v55/dispatches')).dispatches;if(internalUser(ctx.user))v55.operations=await ctx.api('/api/v7/operations');}
  else {v55.dispatches=[];v55.operations={tasks:[],entries:[],operators:[],rates:[],people:[]};}
 }
 export function pricePreview55(result,state,ctx){

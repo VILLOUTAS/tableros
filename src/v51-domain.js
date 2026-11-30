@@ -1,7 +1,7 @@
 import {SERVICE_KEYS61} from './v61-domain.js';
 import {SERVICE_KEYS55} from './v55-domain.js';
-export const RELEASE = '6.1';
-export const isV51 = settings => ['5.1','5.5','6.0','6.1'].includes(settings?.calculationVersion);
+export const RELEASE = '7.0';
+export const isV51 = settings => ['5.1','5.5','6.0','6.1','7.0'].includes(settings?.calculationVersion);
 export const normalizeSearch = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 export const internalUser = user => (user?.roles || [user?.role]).some(r => ['superadmin','admin','comercial','produccion','instalacion','logistica','supervisor','finanzas','operador','instalador'].includes(r));
 export const canSchedule = (user, kind) => (user?.roles || [user?.role]).some(r => ['superadmin','admin',kind === 'installations' ? 'instalacion' : 'produccion'].includes(r));
@@ -35,8 +35,8 @@ export function serviceKeyFor(material) {
 export function effectiveConfig(config, services=[]) {
   const policies={...config.services};
   for(const [key,sku] of Object.entries(services.some(s=>s.catalogRelease==='6.1')?SERVICE_KEYS61:services.some(s=>s.catalogRelease==='5.5')?SERVICE_KEYS55:SERVICE_KEYS)) {
-    const item=services.find(s=>s.sku===sku && s.active!==false);
-    if(item) policies[key]={name:item.name,sku,price:item.netPrice,minPrice:item.minPrice,purchasePrice:item.purchasePrice,discountLimit:item.discountLimit,payUnitRate:item.payUnitRate,unit:item.unit};
+    const item=services.find(s=>(s.sku===sku||s.previousSkus?.includes(sku)) && s.active!==false);
+    if(item) policies[key]={name:item.name,sku:item.sku,price:item.netPrice,minPrice:item.minPrice,purchasePrice:item.purchasePrice,discountLimit:item.discountLimit,payUnitRate:item.payUnitRate,unit:item.unit};
   }
   return {...config,services:policies};
 }

@@ -2,7 +2,7 @@ import { RELEASE, internalUser } from './v51-domain.js';
 export const V5 = RELEASE;
 export function calculationSignature(p={}) {
   const settings=p.settings||{};
-  return JSON.stringify({saleLines:(p.saleLines||[]).map(l=>[l.productId,Number(l.quantity),Number(l.discount||0)]),delivery:p.delivery?.required?[p.delivery.communeId,p.delivery.street,Number(p.delivery.discount||0)]:false,materialIds:p.materialIds?.length?p.materialIds:[p.materialId],
+  return JSON.stringify({saleLines:(p.saleLines||[]).map(l=>[l.productId,Number(l.quantity),Number(l.discount||0)]),delivery:p.delivery?.required?[p.delivery.communeId,p.delivery.street,Number(p.delivery.discount||0)]:false,materialIds:(p.materialIds?.length?p.materialIds:[p.materialId]).filter(Boolean),
     custom:Object.entries(p.materialCustomizations||{}).sort(([a],[b])=>a.localeCompare(b)),
     pieces:(p.pieces||[]).map(x=>[x.materialId||p.materialId,Number(x.length),Number(x.width),Number(x.quantity),x.grain,x.measurementMode||'finished',
       ['top','bottom','left','right'].map(side=>x.edges?.[side]||null),['top','bottom','left','right'].map(side=>x.finishes?.[side]||'rough')]),
@@ -24,7 +24,7 @@ export function permitted(user, action) {
     catalog: ['admin'], categories: ['admin'], salesPrices: ['admin'], products: ['admin'],
     quote: ['admin','comercial','cliente'], discount: ['admin','comercial'],
     dispatch: ['admin','logistica','produccion'], suggestDispatch:['admin','comercial'],
-    tasks:['admin','produccion','instalacion','logistica'], resources:['admin','produccion','instalacion'],
+    tasks:['admin','produccion','instalacion','logistica'], generalTasks:['admin','produccion','instalacion','logistica','supervisor'],dailyReview:['admin','produccion','instalacion','logistica','supervisor'],monthlyReview:['admin','produccion','logistica','supervisor','finanzas'], resources:['admin','produccion','instalacion'],
     allProjects: ['admin','produccion','instalacion','logistica','supervisor','finanzas'],
   };
   return (grants[action] || []).some(r => roles.includes(r));
