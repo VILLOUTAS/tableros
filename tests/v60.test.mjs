@@ -1,3 +1,4 @@
+import {legacy61} from './helpers/legacy61.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -57,7 +58,7 @@ test('V6 servicios configurables, tareas de instalador, costos y tarifas indepen
   const svc=configured.catalog.services.find(s=>s.sku==='SER-TAB-INS-02'&&s.active);assert.equal(svc.pricingPending,false);assert.equal(svc.purchasePrice,8000);assert.equal(svc.taskArea,'installations');
   const updated=await f.ok('/api/admin/catalog/service/'+svc.id,'PATCH',{product:{netPrice:26000,minPrice:16000,purchasePrice:123}},admin.headers);const s=updated.catalog.services.find(s=>s.sku==='SER-TAB-INS-02'&&s.active);assert.equal(s.minPrice,16000);assert.equal('purchasePrice' in s,false);assert.equal((await f.store.listCatalogRevisions()).find(r=>r.id===s.id).payload.purchasePrice,8000);
   let p=(await f.ok('/api/projects','POST',{project:{projectName:'Instalación',clientName:'Cliente'},workType:'hardware',saleLines:[{productId:s.id,quantity:2}]},f.headers,201)).project;assert.equal(p.summary.net,52000);assert.deepEqual(quoteWorkAreas60(p),['installations']);
-  p=(await f.ok('/api/projects/'+p.id,'PATCH',{project:{status:'facturado_pagado'},invoiceNumber:'1'})).project;p=(await f.ok('/api/projects/'+p.id,'PATCH',{project:{status:'produccion'}})).project;
+  p=await legacy61(f,p);p=(await f.ok('/api/projects/'+p.id,'PATCH',{project:{status:'facturado_pagado'},invoiceNumber:'1'})).project;p=(await f.ok('/api/projects/'+p.id,'PATCH',{project:{status:'produccion'}})).project;
   const o=(await f.ok('/api/v61/operators','POST',{name:'Instalador de prueba',kind:'operator',userId:installer.id,areas:['installations']})).operator;
   const seed=(await f.ok('/api/v61/operations')).tasks.find(t=>t.quoteId===p.id);
   const task=(await f.ok('/api/v61/tasks/'+seed.id+'/assign','POST',{operatorId:o.id,quantity:seed.quantity,version:seed.version})).task;

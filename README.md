@@ -1,39 +1,25 @@
-# Casa Diseño Multiespacio · Plataforma V6.1.1
+# Casa Diseño Multiespacio · Plataforma V7.0.0
 
-Actualización sobre `VILLOUTAS/tableros`, el servicio existente y la misma base PostgreSQL. Comienza por [ACTUALIZACION_V6.1.1.md](ACTUALIZACION_V6.1.1.md).
+Actualización completa del repositorio `VILLOUTAS/tableros`. Conserva el servicio existente y su misma base PostgreSQL. Comienza por [ACTUALIZACION_V7.0.md](ACTUALIZACION_V7.0.md).
 
-## Corrección V6.1.1: Despacho del CRM
+## Versión 7.0
 
-**Despacho significa pedido procesado, revisado y listo para entrega o carga**, tanto para retiro del cliente como para transporte interno o externo. La programación de viajes se administra aparte, en la pestaña Despachos.
+- Optimización con reutilización de cavidades y consolidación de la última placa en las anteriores. Respeta veta, orientación, medidas útiles, despuntes y consumo de disco. El plano conserva una secuencia de cortes rectangulares ejecutable. Las cotizaciones anteriores conservan su motor y resultado guardado.
+- Menú principal: Panel, Proyectos, CRM Producción, Catálogo de Productos, Catálogo de Servicios, Despachos y Administración, según los permisos de cada perfil.
+- Buscador por cliente, proyecto o código en cada fase del CRM, independiente del buscador general. Incluye la vista por estados de instalaciones.
+- Duplicación de proyectos completos como cotizaciones independientes a precios vigentes. Conserva el origen; reinicia estados, documentos comerciales y tareas del nuevo pedido. Las referencias retiradas sin sustituto quedan identificadas para revisión.
+- Tareas automáticas del pedido con cliente, nombre de proyecto, código y servicio. Asignación de una o varias personas, incluido subcontrato, por día y sin tiempos obligatorios.
+- Trabajo de varios días, espera con motivo, avances diarios y cierre posterior. Puede entrar a producción y registrar trabajo con responsable pendiente.
+- Actividades generales de carga/descarga, grúa horquilla, preparación/separación de material, aseo, mantención y descripción libre. No generan incentivo adicional salvo que un perfil autorizado lo defina.
+- La cantidad producida se registra una sola vez por equipo. El pago total se divide por igual entre sus participantes, con redondeo de pesos reconciliado. Cada registro conserva su equipo y tarifa.
+- Validación diaria y revisión mensual antes del pago de registros nuevos. Los pagos históricos conservan sus reglas, valores y comprobantes. Reporte por persona, servicio y mes; CSV; resumen de servicios por pagar en Panel.
+- Excel del catálogo vigente con productos, tableros, tapacantos, servicios, categorías y relaciones. Permite actualizar, crear e inactivar con previsualización, validación y aplicación atómica. Las cotizaciones históricas conservan sus códigos y precios.
 
-Al pasar un pedido a Despacho, un perfil operativo autorizado confirma que está procesado y revisado. Se registra quién confirmó y cuándo, sin generar registros de producción, asignar operadores ni calcular pagos automáticamente. Puede completarse el registro de mano de obra posteriormente.
+Se mantienen las reglas de precios, despachos, materiales, complementos Salice, roles y documentos de versiones anteriores. Despacho en CRM sigue significando pedido listo para retiro o carga, independientemente de contratar transporte. Los modelos 3D quedan para V8.
 
-Las tarjetas listas ya no muestran “Sin programar” ni solicitan programar producción. Las etapas comerciales, precios e historial se conservan. Las tareas pueden seguir cerrando automáticamente la producción cuando toda su cantidad está validada.
+## Ejecutar
 
-## Cambios incluidos
-
-- Panel con cinco accesos: Optimizador de Tableros, Optimizador de Placas, Cotizador de Productos, Cotizador de Servicios y Despachos. Proyectos y pedidos siguen accesibles desde el panel y CRM.
-- Cotizaciones de productos y servicios con formulario propio de cliente y proyecto, sin pasos de optimización. Pueden vincularse a un proyecto existente del mismo cliente antes de facturar, conservando sus importes e historial.
-- Categorías de selección abreviadas; tabla compacta de piezas con terminaciones L1–L4, asignación masiva, dibujo opcional y medidas redondeadas. Corrige el error de interfaz con referencias pendientes; muestra la pieza que requiere corrección antes de calcular.
-- Cuadrícula visible antes de pegar, con Material, Nombre, Cantidad, Largo, Ancho, Tipo tapacanto, L1, L2, L3 y L4. Reconoce códigos exactos de materiales seleccionados y tapacantos; las asociaciones ambiguas requieren elección. Conserva la importación avanzada.
-- Matriz nueva: **104 servicios** con código, unidad, venta neta, venta mínima neta y pago por unidad. Mantiene los 840 productos anteriores. Los servicios sustituidos quedan como referencias históricas inactivas.
-- Cada pedido facturado y pagado genera sus tareas por los servicios vendidos. Producción, Logística, Instalación y Administración asignan operadores o subcontratistas, distribuyendo cantidades sin exceder lo cotizado. La excepción manual se identifica como servicio no codificado y exige motivo.
-- Permite iniciar producción y registrar cantidades validadas sin responsable; la asignación posterior conserva fecha, cantidad y tarifa. Un registro sin responsable no puede pagarse.
-- Pago por cantidad validada y tarifa del servicio, sin exigir horas o minutos. Informe por persona/servicio/período y CSV. Conserva importes y tarifas de los registros anteriores, incluidos los que utilizaban modalidades antiguas.
-- En placas, el corte base se cobra por placa completa. El corte bruto por ml se vende únicamente como servicio adicional o para saldos/retazos; no se agrega automáticamente sobre el corte base. Biselado y 45° usan la tarifa correspondiente a Neolith o Cuarzo/Granito.
-- Mantiene disco único editable de 2 a 5 mm, 3 mm predeterminados; material de tapacanto al 105% e instalación al 100%; despachos, calendarios, Salice, permisos, pagos y autoría al pie.
-
-## Datos anteriores
-
-Conserva usuarios, contraseñas, fotografías, proyectos, cotizaciones, códigos, revisiones, importes y pagos. Consultar o editar solo comentarios mantiene el cálculo guardado; cambiar medidas, materiales o servicios crea R+1 con motor 6.1 y archiva la anterior. Las dimensiones y precios personalizados mantienen sus revisiones.
-
-La matriz actual expresa ranurado por **ml**. Las ventas anteriores por placa conservan su unidad e importe. Una revisión técnica de una línea antigua sin sucesor equivalente requiere elegir el nuevo servicio y su cantidad; no convierte placas a metros automáticamente.
-
-Los costos de ejecución siguen separados del pago de mano de obra: la matriz no incluye una columna de costo total, por lo que no se inventan valores. Administración con permiso de costos o Super Administrador los configura; se complementan con insumos y activos del proyecto.
-
-## Ejecución
-
-Node.js 24, Express, PostgreSQL y Vite. Dependencias fijadas en `package-lock.json`; SheetJS incluido en `vendor/`.
+Requiere Node 24. En desarrollo local se puede trabajar con almacenamiento en memoria; para conservar datos entre reinicios utiliza PostgreSQL.
 
 ```bash
 npm ci --include=dev
@@ -42,8 +28,15 @@ npm run build
 npm start
 ```
 
-`/api/health` informa `6.1.1`. Conserva `DATABASE_URL`: sin base, desarrollo utiliza memoria temporal. Matriz original en `catalog/MATRIZ_PRODUCTOS_SERVICIOS_V6.1.xlsx`; regeneración del código semilla mediante `npm run matrix:import:v61`. Conserva los catálogos y motores históricos.
+En Render actualiza el servicio existente, conserva `DATABASE_URL` y las demás variables. No crees una base nueva ni reinicialices usuarios. El endpoint `/api/health` informa `7.0.0`.
 
-Documentación: [carga GitHub/Render](SUBIR_A_GITHUB_Y_RENDER.txt), [servicios y pagos](docs/SERVICIOS_Y_PAGOS_V6.1.md), [validación](docs/VALIDACION_V6.1.1.md), [autoría](COPYRIGHT.txt).
+## Documentación
 
-Paquete validado localmente. No se ha publicado en GitHub ni desplegado en Render desde esta sesión.
+- [Instalación y actualización](ACTUALIZACION_V7.0.md)
+- [Operación diaria, equipos y pagos](docs/OPERACION_V7.0.md)
+- [Carga masiva de catálogos](docs/CATALOGOS_EXCEL_V7.0.md)
+- [Validación de la entrega](docs/VALIDACION_V7.0.md)
+
+Las matrices originales y la documentación anterior permanecen en `catalog/` y `docs/`. Son antecedentes de versiones previas; el catálogo actualizado se descarga desde Administración.
+
+© Casa Diseño Multiespacio®. Aplicación de autoría de Casa Diseño Multiespacio, marca registrada. Todos los derechos reservados. Código propietario; no se concede licencia pública de uso o redistribución.

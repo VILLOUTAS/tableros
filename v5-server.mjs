@@ -63,7 +63,7 @@ function historicalSnapshot(current,catalog) {
 }
 export async function prepareProjectV5(record,current,user,catalog,config,db,body={}) {
   const p=record.payload;
-  const changed=!current||technicalSignature(p)!==technicalSignature(current);
+  const changed=!current||current.draft||technicalSignature(p)!==technicalSignature(current);
   if(current && body.expectedUpdatedAt && new Date(body.expectedUpdatedAt).getTime()!==new Date(current.updatedAt).getTime()) throw fail('Otra persona actualizó esta cotización. Vuelve a abrirla antes de guardar.',409);
   const requestedVersion=body.expectedRowVersion??body.rowVersion;
   if(current && requestedVersion!==undefined && Number(requestedVersion)!==Number(current.rowVersion||0))throw fail('Otra persona actualizó esta cotización. Vuelve a abrirla antes de guardar.',409);
@@ -81,6 +81,7 @@ export async function prepareProjectV5(record,current,user,catalog,config,db,bod
   p.revisionNo=current?.revisionNo||1;
   p.milestones=structuredClone(current?.milestones||{});
   if(changed) {
+    p.draft=false;p.duplicationIssues=[];
     if((!p.pieces.length || !p.materialIds.length)&&!p.saleLines?.length) throw fail('Agrega piezas o productos/servicios a la cotización.');
     if(p.pieces.length>3000||p.pieces.reduce((s,x)=>s+Number(x.quantity),0)>10000) throw fail('Divide esta importación: máximo 3.000 filas y 10.000 piezas por cotización.');
     if(current) {

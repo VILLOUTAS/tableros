@@ -1,3 +1,4 @@
+import {legacy61} from './helpers/legacy61.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -58,7 +59,7 @@ test('V5.5 Salice exige base por acabado/serie, cubierta metálica y acoplamient
 test('V5.5 API recalcula material/peso con sobrantes y mantiene toda cotización histórica',async()=>{
  const f=await fixture();try{
   const p=(await f.ok('/api/projects','POST',{...sample(),delivery:{required:true,communeId:'concepcion',street:'Calle 123',discount:50}},f.headers,201)).project;
-  assert.equal(p.settings.calculationVersion,'6.1');assert.equal(p.delivery.quote.weightKg,p.summary.boardCount*60+2.1*.01);assert.equal(p.summary.shippingNet,5000);
+  assert.equal(p.settings.calculationVersion,'7.0');assert.equal(p.delivery.quote.weightKg,p.summary.boardCount*60+2.1*.01);assert.equal(p.summary.shippingNet,5000);
   const original=structuredClone(p),revised=(await f.ok('/api/projects/'+p.id,'PATCH',{pieces:p.pieces.map(p=>({...p,width:450}))})).project;
   assert.deepEqual(revised.history[0].summary,original.summary);assert.deepEqual(revised.history[0].calculationSnapshot,original.calculationSnapshot);
   const metadata=(await f.ok('/api/projects/'+p.id,'PATCH',{comments:'Solo metadatos'})).project;assert.deepEqual(metadata.summary,revised.summary);assert.equal(metadata.revisionNo,2);
@@ -96,7 +97,7 @@ test('V5.5 despacho: comercial propone, logística confirma, versiones y factura
 test('V6.1 producción distribuida, pagos congelados y cierre limitado a tarea asignada',async()=>{
  const f=await fixture();try{
   const operator=await f.login('operador'),other=await f.login('operador'),finance=await f.login('finanzas');let p=(await f.ok('/api/projects','POST',sample(),f.headers,201)).project;
-  p=(await f.ok('/api/projects/'+p.id,'PATCH',{project:{status:'facturado_pagado'},invoiceNumber:'10'})).project;p=(await f.ok('/api/projects/'+p.id,'PATCH',{project:{status:'produccion'}})).project;
+  p=await legacy61(f,p);p=(await f.ok('/api/projects/'+p.id,'PATCH',{project:{status:'facturado_pagado'},invoiceNumber:'10'})).project;p=(await f.ok('/api/projects/'+p.id,'PATCH',{project:{status:'produccion'}})).project;
   const o=(await f.ok('/api/v61/operators','POST',{name:'Operador 1',kind:'operator',userId:operator.id,areas:['boards']})).operator;
   const tasks=(await f.ok('/api/v61/operations')).tasks;assert.equal(tasks.length,2);
   const edgeTask=tasks.find(t=>t.serviceSku==='SER-TAB-DIM-05'),cutTask=tasks.find(t=>t.serviceSku==='SER-TAB-DIM-02');

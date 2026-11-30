@@ -26,8 +26,8 @@ export async function enrichCatalog61(catalog,db){
   }
  }
  for(const e of catalog.edgeBands.filter(e=>!e.legacyCatalog)){
-  e.serviceSku=OLD_SERVICE_ALIASES61[e.serviceSku]||e.serviceSku;const svc=catalog.services.find(s=>s.sku===e.serviceSku&&s.active!==false);
-  if(svc){e.serviceRate=svc.netPrice;e.serviceMinPrice=svc.minPrice;e.servicePurchasePrice=svc.purchasePrice;}
+  e.serviceSku=OLD_SERVICE_ALIASES61[e.serviceSku]||e.serviceSku;const svc=catalog.services.find(s=>(s.sku===e.serviceSku||s.previousSkus?.includes(e.serviceSku))&&s.active!==false);
+  if(svc){e.serviceSku=svc.sku;e.serviceRate=svc.netPrice;e.serviceMinPrice=svc.minPrice;e.servicePurchasePrice=svc.purchasePrice;}
  }
  for(const m of catalog.materials.filter(m=>m.active!==false&&m.materialType==='stone'))m.cutServiceKey=/granito/i.test(m.name)?'graniteCutRate':'otherSlabCutRate';
  return catalog;
@@ -43,7 +43,7 @@ export async function syncOrder61(db,p,catalog){
    const quantity=Math.max(0,d.quantity-allocated),produced=entries.filter(e=>e.taskId===id&&e.validated).reduce((n,e)=>n+e.quantity,0);
    if(produced>quantity+1e-6)throw fail('La revisión reduce trabajo ya registrado: '+d.name+'.');
    if(existing){if(existing.quantity!==quantity||existing.groupId!==(p.groupId||p.id))await tx.putV5('task:'+id,{...existing,quantity,required:quantity>0,status:quantity===0?'cancelled':existing.status==='cancelled'?(existing.operatorId?'scheduled':'unassigned'):existing.status,groupId:p.groupId||p.id,version:existing.version+1,orderRevision:p.revisionNo});}
-   else if(quantity>0)await tx.putV5('task:'+id,{id,quoteId:p.id,groupId:p.groupId||p.id,demandKey:key,auto:true,release:'6.1',operatorId:null,assignedUserId:null,operator:'Sin asignar',serviceSku:d.sku,name:d.name,area:d.area,unit:d.unit,quantity,required:true,status:'unassigned',actualEnd:null,version:1,orderRevision:p.revisionNo,serviceSnapshot:d.serviceSnapshot,payUnitRate:d.payUnitRate,createdAt:now()});
+   else if(quantity>0)await tx.putV5('task:'+id,{id,quoteId:p.id,groupId:p.groupId||p.id,demandKey:key,auto:true,workModel:p.settings?.calculationVersion==='7.0'?'7.0':undefined,release:'6.1',operatorId:null,assignedUserId:null,operator:'Sin asignar',serviceSku:d.sku,name:d.name,area:d.area,unit:d.unit,quantity,required:true,status:'unassigned',actualEnd:null,version:1,orderRevision:p.revisionNo,serviceSnapshot:d.serviceSnapshot,payUnitRate:d.payUnitRate,createdAt:now()});
   }
   const keys=new Set(demands.map(d=>keyOf(p.id,d)));
   for(const t of tasks.filter(t=>t.auto&&!t.operatorId&&!keys.has(t.demandKey)&&t.status!=='cancelled')){
@@ -116,7 +116,7 @@ export function registerV61Routes(app,{db,authenticate,csrf,buildCatalog,canRead
  });
  app.post('/api/v61/tasks/uncoded',authenticate,csrf,guard('tasks'),async(req,res)=>{
   const b=req.body,p=await getProject(req,b.quoteId);if(!paidStates.includes(p.project.status))throw fail('Primero debe estar facturado y pagado.');if(!text(b.name)||!text(b.unit)||!text(b.reason)||!['boards','slabs','installations'].includes(b.area))throw fail('Indica descripción, unidad, área y motivo del servicio no codificado.');
-  const id=randomUUID(),task={id,quoteId:p.id,groupId:p.groupId||p.id,release:'6.1',uncoded:true,serviceSku:'NO-COD-'+id.slice(0,8).toUpperCase(),name:text(b.name).slice(0,200),unit:text(b.unit).slice(0,20),area:b.area,quantity:number(b.quantity,.001),operatorId:null,assignedUserId:null,operator:'Sin asignar',required:true,status:'unassigned',version:1,payUnitRate:permitted(req.auth.user,'payRates')&&b.payUnitRate!==''&&b.payUnitRate!=null?number(b.payUnitRate):null,reason:text(b.reason).slice(0,1000),createdAt:now(),createdBy:req.auth.user.id};await db.putV5('task:'+id,task);res.status(201).json(stripCosts({task},req.auth.user));
+  const id=randomUUID(),task={id,quoteId:p.id,groupId:p.groupId||p.id,workModel:p.settings?.calculationVersion==='7.0'?'7.0':undefined,release:'6.1',uncoded:true,serviceSku:'NO-COD-'+id.slice(0,8).toUpperCase(),name:text(b.name).slice(0,200),unit:text(b.unit).slice(0,20),area:b.area,quantity:number(b.quantity,.001),operatorId:null,assignedUserId:null,operator:'Sin asignar',required:true,status:'unassigned',version:1,payUnitRate:permitted(req.auth.user,'payRates')&&b.payUnitRate!==''&&b.payUnitRate!=null?number(b.payUnitRate):null,reason:text(b.reason).slice(0,1000),createdAt:now(),createdBy:req.auth.user.id};await db.putV5('task:'+id,task);res.status(201).json(stripCosts({task},req.auth.user));
  });
  app.patch('/api/v61/tasks/:id/pay-rate',authenticate,csrf,guard('payRates'),async(req,res)=>{
   const t=await taskFor(req,req.params.id);if(!t.uncoded&&t.release==='6.1')throw fail('Los servicios codificados usan la tarifa de la matriz.');

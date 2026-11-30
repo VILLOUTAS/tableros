@@ -1,3 +1,4 @@
+import {legacy61} from './helpers/legacy61.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -17,7 +18,7 @@ async function fixture(store){
  const catalog=(await request('/api/catalog')).body,svc=sku=>catalog.services.find(s=>s.sku===sku&&s.active),m=catalog.materials.find(m=>m.sku==='62-EGGER-1503'&&m.active),e=catalog.edgeBands.find(e=>e.sku==='67-D-0015'&&e.active);
  const board=()=>({project:{projectName:'Tableros QA',clientName:'Cliente QA'},workType:'boards',materialId:m.id,materialIds:[m.id],pieces:[{id:'p',name:'Puerta',length:1000,width:400,quantity:2,grain:'sin-veta',edges:{top:e.id}}],settings:{kerf:3}});
  const sale=async(sku,quantity=3)=> (await ok('/api/projects','POST',{project:{projectName:'Servicios QA',clientName:'Cliente QA'},quoteKind:'services',workType:'hardware',saleLines:[{productId:svc(sku).id,quantity}]},headers,201)).project;
- const paid=async p=>(await ok('/api/projects/'+p.id,'PATCH',{project:{status:'facturado_pagado'},invoiceNumber:'QA'})).project;
+ const paid=async p=>{p=await legacy61({store:result.store},p);return (await ok('/api/projects/'+p.id,'PATCH',{project:{status:'facturado_pagado'},invoiceNumber:'QA'})).project;};
  return {request,ok,headers,login,store:result.store,catalog,svc,m,e,board,sale,paid,close:()=>new Promise(r=>server.close(r))};
 }
 test('V6.1 matriz completa, precios privados por permiso y códigos anteriores conservados',async()=>{

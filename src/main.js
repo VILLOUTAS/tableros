@@ -1,3 +1,5 @@
+import {attach7,operations7View,catalog7View} from './v7-ui.js';
+import './v7.css';
 import {attach61,panelActions61,saleProject61View,grid61View,edgeTable61View,operations61View} from './v61-ui.js';
 import {compactCategory61} from './v61-domain.js';
 import {attach60,catalog60View} from './v60-ui.js';
@@ -183,7 +185,7 @@ const projectMaterial = (material) => {
     colorName: color,
     netPrice: preservesV40Pricing
       ? Math.max(0, Number(customization.netPrice ?? material.netPrice) || 0)
-      : ['5.1','5.5','6.0','6.1'].includes(state.settings.calculationVersion)&&state.settings.includeStoneMaterial?material.netPrice:0,
+      : ['5.1','5.5','6.0','6.1','7.0'].includes(state.settings.calculationVersion)&&state.settings.includeStoneMaterial?material.netPrice:0,
   };
 };
 
@@ -587,7 +589,7 @@ async function saveProject(showMessage = true) {
       { method: exists ? "PATCH" : "POST", body: record },
     );
     state.projectId = payload.project.id;
-    for(const key of ['settings','summary','priceSnapshot','calculationSnapshot','revisionNo','groupId','history','updatedAt','rowVersion','milestones']) state[key]=payload.project[key];
+    for(const key of ['draft','duplicationIssues','settings','summary','priceSnapshot','calculationSnapshot','revisionNo','groupId','history','updatedAt','rowVersion','milestones']) state[key]=payload.project[key];
     state.originalSettings=structuredClone(payload.project.settings);
     state.loadedSignature=calculationSignature(state);
     latestResult=payload.project.calculationSnapshot;
@@ -752,8 +754,8 @@ function shell(content) {
   const limited=userRoles().some(r=>["operador","instalador"].includes(r))&&!permitted(auth.user,"allProjects");
   const quote=state.view==='quote';
   const title=quote?(state.workType==='hardware'?(state.quoteKind==='services'?'Servicios':'Productos'):state.workType==='slabs'?'Placas':'Tableros'):({optimizers:'Optimizador','catalog-products':'Catálogo de Productos','catalog-services':'Catálogo de Servicios',dashboard:'Panel general',projects:'Proyectos',dispatch:'Despachos','v5-settings':'Configuración','v5-catalog':'Catálogo',users:'Usuarios',catalog:'Catálogo',production:'Agenda de pedidos',crm:'CRM de Producción',notifications:'Notificaciones'}[state.view]||'Casa Diseño');
-  return `<div class="v5-shell"><header class="v5-topbar"><button class="v5-brand" data-v5="home"><img class="brand-logo" src="/logo-casa-diseno.png" alt="Casa Diseño"><span>GESTIÓN & PROYECTOS <b>V6.1.1</b></span></button><nav aria-label="Navegación general">${!limited?'<button data-v5="home">Panel</button>':''}<button data-v61="optimizers">Optimizador</button>${internalUser(auth.user)?'<button data-v51="crm">CRM Producción</button>':''}${!limited?'<button data-v60="products">Catálogo de Productos</button><button data-v60="services">Catálogo de Servicios</button><button data-v55="dispatch">Despachos</button>':''}${permitted(auth.user,'catalog')?'<button data-v5="catalog-manage">Administración</button>':''}</nav><details class="v5-account"><summary>${safe(auth.user?.fullName||'Visitante')} ▾</summary><div><small>${userRoles().map(r=>roleLabels[r]).join(' · ')||'Venta sin descuento'}</small>${permitted(auth.user,'users')?'<button data-action="users">Usuarios y roles</button>':''}${permitted(auth.user,'settings')||permitted(auth.user,'catalog')?'<button data-v5="settings">Configuración</button>':''}${auth.user?'<button data-action="notifications">Notificaciones</button>':''}<button data-action="${auth.visitor?'visitor-exit':'logout'}">Cerrar sesión</button></div></details></header>
-  <div class="v5-layout ${quote?'has-context':''}">${quote?`<aside class="v5-context"><p class="eyebrow">${title.toUpperCase()}</p><h3>${safe(state.project.projectName||'Nuevo proyecto')}</h3><p>${safe(state.quoteName||'Cotización')}</p><nav aria-label="Etapas de cotización">${steps.map(([label,subtitle],i)=>({label,subtitle,i})).filter(({i})=>state.workType!=='hardware'||i>=3).map(({label,subtitle,i})=>`<button class="step-link ${state.step===i?'active':''}" data-action="step" data-step="${i}"><span>${state.workType==='hardware'?i-2:i+1}</span><b>${state.workType==='hardware'?(i===3?'Datos y venta':'Resumen'):label}<small>${state.workType==='hardware'?(i===3?'Cliente, productos o servicios':'Revisión y descarga'):subtitle}</small></b></button>`).join('')}</nav><div class="v5-context-note"><b>R${state.revisionNo||1} · cálculo ${safe(state.settings.calculationVersion)}</b>${state.workType==='hardware'?'':'<p>Las modificaciones generan una nueva revisión al guardar.</p>'}${state.readOnlyRevision?'<strong>Historial · solo consulta</strong>':''}</div></aside>`:''}<main class="v5-main"><header class="v5-page-header"><p class="eyebrow">${quote?'COTIZACIÓN / '+title.toUpperCase():'ESPACIO DE TRABAJO'}</p><h1>${quote?(state.workType==='hardware'?(state.step===4?'Resumen':'Datos y venta'):steps[state.step][0]):title}</h1>${quote?`<span class="status-pill">${statusLabels[state.project.status]}</span>`:''}</header><div class="workspace">${auth.user?searchForm():''}${content}</div></main></div>${state.message?`<div class="toast ${state.message.type}">${safe(state.message.text)}</div>`:''}</div>`;
+  return `<div class="v5-shell"><header class="v5-topbar"><button class="v5-brand" data-v5="home"><img class="brand-logo" src="/logo-casa-diseno.png" alt="Casa Diseño"><span>GESTIÓN & PROYECTOS <b>V7.0</b></span></button><nav aria-label="Navegación general">${!limited?'<button data-v5="home">Panel</button>':''}<button data-v61="projects">Proyectos</button>${internalUser(auth.user)?'<button data-v51="crm">CRM Producción</button>':''}${!limited?'<button data-v60="products">Catálogo de Productos</button><button data-v60="services">Catálogo de Servicios</button><button data-v55="dispatch">Despachos</button>':''}${permitted(auth.user,'catalog')?'<button data-v5="catalog-manage">Administración</button>':''}</nav><details class="v5-account"><summary>${safe(auth.user?.fullName||'Visitante')} ▾</summary><div><small>${userRoles().map(r=>roleLabels[r]).join(' · ')||'Venta sin descuento'}</small>${permitted(auth.user,'users')?'<button data-action="users">Usuarios y roles</button>':''}${permitted(auth.user,'settings')||permitted(auth.user,'catalog')?'<button data-v5="settings">Configuración</button>':''}${auth.user?'<button data-action="notifications">Notificaciones</button>':''}<button data-action="${auth.visitor?'visitor-exit':'logout'}">Cerrar sesión</button></div></details></header>
+  <div class="v5-layout ${quote?'has-context':''}">${quote?`<aside class="v5-context"><p class="eyebrow">${title.toUpperCase()}</p><h3>${safe(state.project.projectName||'Nuevo proyecto')}</h3><p>${safe(state.quoteName||'Cotización')}</p><nav aria-label="Etapas de cotización">${steps.map(([label,subtitle],i)=>({label,subtitle,i})).filter(({i})=>state.workType!=='hardware'||i>=3).map(({label,subtitle,i})=>`<button class="step-link ${state.step===i?'active':''}" data-action="step" data-step="${i}"><span>${state.workType==='hardware'?i-2:i+1}</span><b>${state.workType==='hardware'?(i===3?'Datos y venta':'Resumen'):label}<small>${state.workType==='hardware'?(i===3?'Cliente, productos o servicios':'Revisión y descarga'):subtitle}</small></b></button>`).join('')}</nav><div class="v5-context-note"><b>R${state.revisionNo||1} · cálculo ${safe(state.settings.calculationVersion)}</b>${state.workType==='hardware'?'':'<p>Las modificaciones generan una nueva revisión al guardar.</p>'}${state.readOnlyRevision?'<strong>Historial · solo consulta</strong>':''}</div></aside>`:''}<main class="v5-main"><header class="v5-page-header"><p class="eyebrow">${quote?'COTIZACIÓN / '+title.toUpperCase():'ESPACIO DE TRABAJO'}</p><h1>${quote?(state.workType==='hardware'?(state.step===4?'Resumen':'Datos y venta'):steps[state.step][0]):title}</h1>${quote?`<span class="status-pill">${statusLabels[state.project.status]}</span>`:''}</header><div class="workspace">${auth.user?searchForm():''}${quote&&state.draft?`<div class="alert" role="alert">Cotización por revisar: ${safe((state.duplicationIssues||[]).join(' '))} Actualiza las referencias y guarda antes de facturar o descargar.</div>`:''}${content}</div></main></div>${state.message?`<div class="toast ${state.message.type}">${safe(state.message.text)}</div>`:''}</div>`;
 }
 
 function pieceImportPreview() {
@@ -1699,7 +1701,7 @@ function invoiceBreakdown(result) {
                 (item) => `<article class="invoice-item">
                   <header><b>${safe(item.sku)}</b><span>${safe(item.group)} · ${safe(item.name)}</span></header>
                   <div class="invoice-line">
-                    <span>Tapacanto<small>${meters(item.materialMeters??item.meters)} ml × ${clp(item.unitPrice)}/ml${item.wasteMeters?` · incluye ${meters(item.wasteMeters)} ml de merma (${['5.5','6.0','6.1'].includes(state.settings.calculationVersion)?5:2}%)`:""}</small></span>
+                    <span>Tapacanto<small>${meters(item.materialMeters??item.meters)} ml × ${clp(item.unitPrice)}/ml${item.wasteMeters?` · incluye ${meters(item.wasteMeters)} ml de merma (${['5.5','6.0','6.1','7.0'].includes(state.settings.calculationVersion)?5:2}%)`:""}</small></span>
                     <strong>${clp(item.materialSubtotal)}</strong>
                   </div>
                   <div class="invoice-line service">
@@ -1714,7 +1716,7 @@ function invoiceBreakdown(result) {
     </section>`}
     ${finishRows.length ? `<section class="invoice-group">
       <div class="invoice-group-title"><b>Acabados opcionales por lado</b><span>${finishRows.length} servicio(s)</span></div>
-      ${finishRows.map((item) => `<article class="invoice-item"><header><b>${safe(item.name)}</b></header><div class="invoice-line service"><span>Acabado<small>${meters(item.materialMeters??item.meters)} ml × ${clp(item.unitPrice)}/ml${item.wasteMeters?` · incluye ${meters(item.wasteMeters)} ml de merma (${['5.5','6.0','6.1'].includes(state.settings.calculationVersion)?5:2}%)`:""}</small></span><strong>${clp(item.serviceSubtotal)}</strong></div></article>`).join("")}
+      ${finishRows.map((item) => `<article class="invoice-item"><header><b>${safe(item.name)}</b></header><div class="invoice-line service"><span>Acabado<small>${meters(item.materialMeters??item.meters)} ml × ${clp(item.unitPrice)}/ml${item.wasteMeters?` · incluye ${meters(item.wasteMeters)} ml de merma (${['5.5','6.0','6.1','7.0'].includes(state.settings.calculationVersion)?5:2}%)`:""}</small></span><strong>${clp(item.serviceSubtotal)}</strong></div></article>`).join("")}
     </section>` : ""}
   </div>`;
 }
@@ -1887,7 +1889,7 @@ function optimizeStep() {
         ? `<div class="alert"><b>Revisar piezas:</b> ${latestResult.warnings.filter(w=>!w.includes("Su referencia histórica se conserva")).map(safe).join(" · ")}</div>`
         : ""
     }
-    ${state.settings.calculationVersion !== V5 ? `<div class="alert"><b>Cálculo histórico ${safe(state.settings.calculationVersion)}:</b> los valores guardados se conservan. Al modificar medidas, materiales o servicios se creará una revisión V6.1. ${latestResult.historicalReconstruction?'Los planos se reconstruyen con las reglas históricas porque esta versión no guardaba una imagen del resultado.':''}</div>` : ''}
+    ${state.settings.calculationVersion !== V5 ? `<div class="alert"><b>Cálculo histórico ${safe(state.settings.calculationVersion)}:</b> los valores guardados se conservan. Al modificar medidas, materiales o servicios se creará una revisión V7.0. ${latestResult.historicalReconstruction?'Los planos se reconstruyen con las reglas históricas porque esta versión no guardaba una imagen del resultado.':''}</div>` : ''}
     ${state.readOnlyRevision?'<div class="alert">Revisión de consulta. Para editar, abre la cotización vigente desde Proyectos.</div>':''}
     ${optimizedPiecesTable()}
     <nav class="plate-quick-nav" aria-label="Navegación rápida entre hojas de corte">
@@ -2461,6 +2463,7 @@ function render() {
   finally{rendering61=false;if(pendingRender61){pendingRender61=false;queueMicrotask(render);}}
 }
 function renderView61() {
+  if(state.view==='v7-catalog'){app.innerHTML=shell(catalog7View(v5Context()));renderEnhancements();return;}
   if(auth.user&&userRoles().some(r=>['operador','instalador'].includes(r))&&!permitted(auth.user,'allProjects')&&['dashboard','catalog','catalog-products','catalog-services','v5-settings','v5-catalog'].includes(state.view))state.view='projects';
   if (auth.loading) {
     app.innerHTML = `<main class="access-page"><section class="access-brand"><img src="./logo-casa-diseno.png" alt="Casa Diseño Multiespacio" /><p>Preparando acceso seguro…</p></section></main>`;
@@ -2474,7 +2477,7 @@ function renderView61() {
     app.innerHTML = passwordChangeView();
     return;
   }
-  if(['v55-operations','v55-parameters','v55-costs'].includes(state.view)){app.innerHTML=shell({'v55-operations':operations61View,'v55-parameters':parameters55View,'v55-costs':costs55View}[state.view](v5Context()));renderEnhancements();return;}
+  if(['v55-operations','v55-parameters','v55-costs'].includes(state.view)){app.innerHTML=shell({'v55-operations':operations7View,'v55-parameters':parameters55View,'v55-costs':costs55View}[state.view](v5Context()));renderEnhancements();return;}
   if(state.view==='crm'){app.innerHTML=shell('<div class="v5-actions"><button class="secondary" data-v55="dispatch">Calendario de despachos</button><button class="secondary" data-v55="operations">Operadores y tareas</button></div>'+crm51View(v5Context()));renderEnhancements();return;}
   if (['dashboard','dispatch','v5-settings','v5-catalog'].includes(state.view)) {
     const view={dashboard:dashboardView,dispatch:dispatch55View,'v5-settings':configurationView,'v5-catalog':ctx=>'<div class="v5-actions"><button class="secondary" data-v5="settings">Parámetros y categorías</button>'+(permitted(ctx.user,'users')?'<button class="secondary" data-action="users">Usuarios y roles</button>':'')+'</div>'+management51View(ctx)}[state.view];
@@ -3469,6 +3472,7 @@ function addPdfTable(
 }
 
 function exportPdf() {
+  if(state.draft){notify("Revisa las referencias y guarda la nueva cotización antes de descargarla.","error");return;}
   if (auth.visitor) {
     notify("La descarga PDF requiere una cuenta Cliente.", "error");
     return;
@@ -4546,7 +4550,7 @@ function computeCurrentResult() {
   state.referenceIssue=null;
   if(!unchanged&&!state.readOnlyRevision&&state.materialIds.length){try{const mapped=updateQuoteProducts(structuredClone(state),materials,edgeBands);for(const key of ['materialIds','materialId','pieces','edgeCodeMap','materialCustomizations'])state[key]=mapped[key];}catch(e){state.referenceIssue={message:e.message,materialId:e.materialId,edgeId:e.edgeId};}}
   const result=optimizeProject(selectedMaterials(),state.pieces,edgeBands,state.settings);
-  if(['5.5','6.0','6.1'].includes(state.settings.calculationVersion))pricePreview55(result,state,v5Context());
+  if(['5.5','6.0','6.1','7.0'].includes(state.settings.calculationVersion))pricePreview55(result,state,v5Context());
 
   if(unchanged && state.summary){result.summary=state.summary;result.historicalReconstruction=true;}
   return result;
@@ -4562,7 +4566,7 @@ function openV5Quote(item,readOnly=false) {
   state.loadedSignature=calculationSignature(state);v5.importer=null;latestResult=null;render();
 }
 function v5Context() {
-  return {state,commercials:commercialsCache,cutDimensions:p=>cutDimensions(p,edgeBands),user:auth.user,canEditCurrent,users:usersCache,projects:projectsCache,materials,edges:edgeBands,accessories:accessoriesCatalog,services:servicesCatalog,api,render,notify,loadProjects,loadCatalog,selectedMaterials,canCreateQuote,
+  return {state,csrfToken:auth.csrfToken,commercials:commercialsCache,cutDimensions:p=>cutDimensions(p,edgeBands),user:auth.user,canEditCurrent,users:usersCache,projects:projectsCache,materials,edges:edgeBands,accessories:accessoriesCatalog,services:servicesCatalog,api,render,notify,loadProjects,loadCatalog,selectedMaterials,canCreateQuote,
     canEditRecord:p=>hasRole('admin')||(hasAnyRole(['produccion','instalacion','logistica'])&&['facturado_pagado','produccion','despacho','entregado'].includes(p.project.status))||(hasRole('comercial')&&['cotizacion','facturacion'].includes(p.project.status)&&(p.ownerId===auth.user?.id||p.assignedTo===auth.user?.id||p.collaboratorIds?.includes(auth.user?.id)))||(hasRole('logistica')&&p.project.status==='despacho'),
     statusEntries:status=>statusEntriesForRole(auth.user?.role,status),uploadImage:uploadProductImage,
     pieceError:p=>pieceProductionError(p,materials.find(m=>m.id===p.materialId),edgeBands,{...state.settings,calculationVersion:V5,kerf:kerfValue(state.settings.kerf),perimeterTrim:10,neolithTrim:30}),
@@ -4575,6 +4579,7 @@ attachV51(app,v5Context);
 attach55(app,v5Context);
 attach60(app,v5Context);
 attach61(app,v5Context);
+attach7(app,v5Context);
 
 async function initialize() {
   render();

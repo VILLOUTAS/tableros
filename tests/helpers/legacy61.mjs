@@ -1,0 +1,3 @@
+// Builds an existing V6.1 order for legacy endpoint compatibility tests.
+// V7 behavior is exercised separately against new V7 orders.
+export async function legacy61(f,p){const stored=await f.store.getProject(p.id);const value={...stored,settings:{...stored.settings,calculationVersion:'6.1'}};const saved=await f.store.saveProject({id:value.id,ownerId:value.ownerId,assignedTo:value.assignedTo,project:value.project,payload:value,summary:value.summary,expectedVersion:stored.rowVersion||0});for(const t of (await f.store.listV5('task:')).filter(t=>t.quoteId===p.id)){const next={...t};delete next.workModel;await f.store.putV5('task:'+t.id,next);}return saved;}

@@ -1,3 +1,4 @@
+import {improveLayout7,leftovers7,cuts7} from './v7-optimizer.js';
 import { priceV5 } from './v5-pricing.js';
 import { isV51, serviceKeyFor } from './v51-domain.js';
 const sides = ["top", "right", "bottom", "left"];
@@ -934,6 +935,7 @@ function packLayout(material, expanded, settings, cutAxis) {
 
 export function calculatePlateLeftovers(plate, material, kerf = 0) {
   if (!plate || !material) return [];
+  if(plate.cutTree)return leftovers7(plate);
   const gap = Math.max(0, Number(kerf) || 0);
   const leftovers = [];
   const add = (x, y, width, height) => {
@@ -1090,7 +1092,7 @@ export function optimize(material, pieces, edgeBands, settings = {}) {
   }
   const cutCountFor = (layout) =>
     layout.plates.reduce(
-      (total, plate) => total + plate.strips.length + plate.pieces.length,
+      (total, plate) => total + (plate.cutTree?cuts7(plate).length:plate.strips.length+plate.pieces.length),
       0,
     );
   const reusableScoreFor = (layout) => {
@@ -1104,6 +1106,7 @@ export function optimize(material, pieces, edgeBands, settings = {}) {
     );
     return { fragments: leftovers.length, largest };
   };
+  if(settings.calculationVersion==='7.0')for(let i=0;i<layouts.length;i++)layouts[i]=improveLayout7(layouts[i],layoutMaterial,normalizedSettings.kerf);
   layouts.sort(
     (a, b) => {
       const aReusable = reusableScoreFor(a);
@@ -1155,11 +1158,11 @@ export function optimize(material, pieces, edgeBands, settings = {}) {
   const boardSubtotal = plates.length * materialUnitPrice;
   const edgeSubtotal = Object.entries(metersByEdge).reduce((total, [id, meters]) => {
     const price = edgeBands.find((item) => item.id === id)?.price ?? 0;
-    return total + meters * (['5.5','6.0','6.1'].includes(settings.calculationVersion)?1.05:isV51(settings)?1.02:1) * price;
+    return total + meters * (['5.5','6.0','6.1','7.0'].includes(settings.calculationVersion)?1.05:isV51(settings)?1.02:1) * price;
   }, 0);
   const cutCount = plates.reduce(
     (total, plate) =>
-      total + plate.strips.length + plate.pieces.length + (plate.trim > 0 ? 4 : 0),
+      total + (plate.cutTree?cuts7(plate).length:plate.strips.length+plate.pieces.length) + (plate.trim > 0 ? 4 : 0),
     0,
   );
   const cuttingSubtotal = plates.length * normalizedSettings.cutRatePerBoard;
@@ -1442,10 +1445,10 @@ export function optimizeProject(
           material: edge.material || "",
           thickness: Number(edge.thickness) || 0,
           meters: Number(meters) || 0,
-          materialMeters: (Number(meters)||0)*(['5.5','6.0','6.1'].includes(settings.calculationVersion)?1.05:isV51(settings)?1.02:1),
-          wasteMeters: (Number(meters)||0)*(['5.5','6.0','6.1'].includes(settings.calculationVersion)?.05:isV51(settings)?.02:0),
+          materialMeters: (Number(meters)||0)*(['5.5','6.0','6.1','7.0'].includes(settings.calculationVersion)?1.05:isV51(settings)?1.02:1),
+          wasteMeters: (Number(meters)||0)*(['5.5','6.0','6.1','7.0'].includes(settings.calculationVersion)?.05:isV51(settings)?.02:0),
           unitPrice,
-          materialSubtotal: (Number(meters) || 0) * (['5.5','6.0','6.1'].includes(settings.calculationVersion)?1.05:isV51(settings)?1.02:1) * unitPrice,
+          materialSubtotal: (Number(meters) || 0) * (['5.5','6.0','6.1','7.0'].includes(settings.calculationVersion)?1.05:isV51(settings)?1.02:1) * unitPrice,
           serviceRate,
           serviceSubtotal: (Number(meters) || 0) * serviceRate,
         };
@@ -1494,7 +1497,7 @@ export function optimizeProject(
         serviceSubtotal: item.meters * item.unitPrice,
       })),
   };
-  if(settings.calculationVersion==='6.1') {
+  if(['6.1','7.0'].includes(settings.calculationVersion)) {
     projectResult.finishSummaries=materialResults.flatMap(({material,result})=>['bevel','miter45'].map(finishId=>{
       const meters=Number(result.summary.finishMetersByType?.[finishId])||0;
       const serviceKey=(material.materialType==='stone'?'otherSlab':'stone')+(finishId==='bevel'?'BevelRate':'Miter45Rate');
@@ -1505,7 +1508,7 @@ export function optimizeProject(
     summary.servicesSubtotal=summary.cuttingSubtotal+summary.bandingSubtotal+summary.finishSubtotal;
     for(const r of projectResult.materialSummaries)r.finishSubtotal=projectResult.finishSummaries.filter(f=>f.materialId===r.materialId).reduce((n,f)=>n+f.serviceSubtotal,0);
   }
-  return ['5.0','5.1','5.5','6.0','6.1'].includes(settings.calculationVersion) ? priceV5(projectResult,activeMaterials,edgeBands,settings) : projectResult;
+  return ['5.0','5.1','5.5','6.0','6.1','7.0'].includes(settings.calculationVersion) ? priceV5(projectResult,activeMaterials,edgeBands,settings) : projectResult;
 }
 
 export function summarizePlateLeftovers(plate) {
@@ -1819,6 +1822,7 @@ export function plateCutSequence(plate, material, kerf = 0) {
     add("Y", trim, usableLength, "rebaje perimetral", null);
     add("Y", rawWidth - trim, usableLength, "rebaje perimetral", null);
   }
+  if(plate.cutTree){for(const c of cuts7(plate))cuts.push({...c,number:cuts.length+1,coordinate:trim+c.coordinate,x1:trim+c.x1,y1:trim+c.y1,x2:trim+c.x2,y2:trim+c.y2});return cuts;}
   for (const [stripIndex, strip] of (plate.strips || []).entries()) {
     if (plate.cutAxis === "transversal") {
       const fullCoordinate = strip.y + strip.height;
@@ -2063,7 +2067,7 @@ export function drawCutPlan(
   ctx.fillText("TOTAL ML DE CORTE", metricLabelX, 52);
   ctx.fillText(neolith ? "TOTAL ML DE ACABADOS" : "TOTAL ML DE ENCHAPE", metricLabelX, 76);
   ctx.fillText("PASADAS / PÉRDIDA TOTAL", metricLabelX, 100);
-  ctx.fillText(['5.1','5.5','6.0','6.1'].includes(context.calculationVersion)?"CONSUMO DE DISCO POR CORTE":"DISCO NOMINAL / POR PASADA", metricLabelX, 124);
+  ctx.fillText(['5.1','5.5','6.0','6.1','7.0'].includes(context.calculationVersion)?"CONSUMO DE DISCO POR CORTE":"DISCO NOMINAL / POR PASADA", metricLabelX, 124);
   ctx.textAlign = "right";
   ctx.fillText(
     productionMetrics.cutMeters.toLocaleString("es-CL", {
@@ -2089,7 +2093,7 @@ export function drawCutPlan(
     100,
   );
   ctx.fillText(
-    `${['5.1','5.5','6.0','6.1'].includes(context.calculationVersion)?'':bladeThickness.toLocaleString("es-CL")+' / '}${effectiveKerf.toLocaleString(
+    `${['5.1','5.5','6.0','6.1','7.0'].includes(context.calculationVersion)?'':bladeThickness.toLocaleString("es-CL")+' / '}${effectiveKerf.toLocaleString(
       "es-CL",
     )} mm`,
     metricValueX,
@@ -2335,6 +2339,11 @@ export function drawCutPlan(
   ctx.fillStyle = "#101820";
   ctx.lineWidth = 2.2;
   ctx.setLineDash([14, 6]);
+  if(plate.cutTree)for(const c of cutSequence.filter(c=>c.type!=='rebaje perimetral')){
+    const x1=ox+c.x1*scale,y1=oy+c.y1*scale,x2=ox+c.x2*scale,y2=oy+c.y2*scale;
+    ctx.strokeStyle=c.depth===0?'#101820':'#6b747d';ctx.lineWidth=c.depth===0?2:1;ctx.setLineDash(c.depth===0?[14,6]:[3,4]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+    const space=Math.max(22,Math.abs(x2-x1)||Math.abs(y2-y1));drawCutTag(ctx,`C${c.number}`,x1+3,y1-3,Math.min(40,space));
+  }
   let cutNumber = trim > 0 ? 4 : 0;
   for (const strip of plate.strips) {
     if (plate.cutAxis === "transversal") {

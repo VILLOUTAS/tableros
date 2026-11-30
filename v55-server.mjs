@@ -22,11 +22,12 @@ export async function atomic(db,key,action){
   tx.getV5=async id=>(await client.query('SELECT payload FROM v5_documents WHERE id=$1',[id])).rows[0]?.payload;
   tx.putV5=async(id,payload)=>{await client.query('INSERT INTO v5_documents(id,payload) VALUES($1,$2::jsonb) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=now()',[id,JSON.stringify(payload)]);return payload;};
   tx.listV5=async prefix=>(await client.query('SELECT payload FROM v5_documents WHERE left(id,length($1))=$1',[prefix])).rows.map(r=>r.payload);
+  tx.createCatalogRevision=async r=>{await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',['catalog-revisions']);if(r.replacesId&&(await client.query('SELECT id FROM catalog_product_revisions WHERE replaces_id=$1 LIMIT 1',[r.replacesId])).rows.length)throw fail('La referencia cambió. Actualiza el catálogo.',409);if(r.replacesId)await client.query('UPDATE catalog_product_revisions SET active=FALSE WHERE id=$1',[r.replacesId]);const row=(await client.query('INSERT INTO catalog_product_revisions(id,product_type,sku,payload,active,replaces_id,created_by) VALUES($1,$2,$3,$4::jsonb,TRUE,$5,$6) RETURNING *',[r.id,r.productType,r.sku,JSON.stringify(r.payload),r.replacesId||null,r.createdBy||null])).rows[0];return {...r,active:true,createdAt:row.created_at};};
   const result=await action(tx);await client.query('COMMIT');return result;
  }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}}
  let map=locks.get(db);if(!map){map=new Map();locks.set(db,map);}const prior=map.get(key)||Promise.resolve();let release;const hold=new Promise(r=>release=r);map.set(key,prior.then(()=>hold));await prior;
- const docs=structuredClone(db.v5Documents),projects=structuredClone(db.projects);
- try{return await action(db);}catch(e){db.v5Documents=docs;db.projects=projects;throw e;}finally{release();}
+ const docs=structuredClone(db.v5Documents),projects=structuredClone(db.projects),catalogRevisions=structuredClone(db.catalogRevisions);
+ try{return await action(db);}catch(e){db.v5Documents=docs;db.projects=projects;db.catalogRevisions=catalogRevisions;throw e;}finally{release();}
 }
 export async function initializeV55(db){
  await atomic(db,'migration-v55',async tx=>{
@@ -168,7 +169,7 @@ export function registerV55Routes(app,{db,authenticate,csrf,buildCatalog,canRead
   await db.putV5('pay-rate:'+rate.id,rate);res.status(201).json({rate});
  });
  app.post('/api/v55/tasks',authenticate,csrf,guard('tasks'),async(req,res)=>{
-  const b=req.body,p=await project(req,b.quoteId);if(p.settings?.calculationVersion==='6.1')throw fail('Asigna los servicios generados por el pedido desde Servicios y tareas.',409);if(!canOperateArea(req.auth.user,b.area))throw fail('Área fuera de tus atribuciones.',403);
+  const b=req.body,p=await project(req,b.quoteId);if(['6.1','7.0'].includes(p.settings?.calculationVersion))throw fail('Asigna los servicios generados por el pedido desde Servicios y tareas.',409);if(!canOperateArea(req.auth.user,b.area))throw fail('Área fuera de tus atribuciones.',403);
   if(!['facturado_pagado','produccion','despacho'].includes(p.project.status))throw fail('Primero debe estar facturado y pagado.');
   const o=await db.getV5('operator:'+b.operatorId),catalog=await buildCatalog(),service=p.saleLines?.find(l=>l.sku===b.serviceSku&&l.productSnapshot?.productType==='service')?.productSnapshot||catalog.services.find(s=>s.sku===b.serviceSku&&s.active!==false),c=await config();
   if(!o?.active||!o.areas.includes(b.area)||!service)throw fail('Selecciona un operador y un servicio del área.');
