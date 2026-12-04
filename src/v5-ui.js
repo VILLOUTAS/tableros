@@ -132,7 +132,7 @@ export function attachV5(app,getContext) {
    if(action==='open-quote'){ctx.openQuote(ctx.projects.find(p=>p.id===button.dataset.id));}
    if(action==='revisions'){v5.revisions=(await ctx.api(`/api/projects/${button.dataset.id}/revisions`)).revisions;ctx.render();}
    if(action==='open-revision'){ctx.openQuote(v5.revisions[Number(button.dataset.index)],true);}
-   if(action==='new-revision'){ctx.state.readOnlyRevision=false;ctx.state.settings={...ctx.state.settings,calculationVersion:'7.0',perimeterTrim:10,neolithTrim:30,kerf:v5.config.defaultKerf??3};ctx.state.calculationSnapshot=null;ctx.state.loadedSignature=null;ctx.state.step=1;ctx.notify('Los cambios se guardarán como una revisión nueva; el cálculo anterior quedará en Historial.');}
+   if(action==='new-revision'){ctx.state.readOnlyRevision=false;ctx.state.settings={...ctx.state.settings,calculationVersion:'7.1',perimeterTrim:10,neolithTrim:30,kerf:v5.config.defaultKerf??3};ctx.state.calculationSnapshot=null;ctx.state.loadedSignature=null;ctx.state.step=1;ctx.notify('Los cambios se guardarán como una revisión nueva; el cálculo anterior quedará en Historial.');}
    if(action==='settings'){await loadV5(ctx);ctx.state.view='v5-settings';ctx.render();}
    if(action==='catalog-manage'){await ctx.loadCatalog();ctx.state.view='v5-catalog';ctx.render();}
    if(action==='group-dispatch'){v55.dispatch={groupId:button.dataset.id};v5.dispatchEdit={groupId:button.dataset.id,families:freightFamilies(ctx.projects.filter(p=>(p.groupId||p.id)===button.dataset.id),ctx.materials)};await loadV5(ctx);ctx.state.view='dispatch';ctx.render();}

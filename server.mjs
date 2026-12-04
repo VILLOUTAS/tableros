@@ -1758,7 +1758,7 @@ export async function createApplication({ store, useMemory = false } = {}) {
   };
 
   app.get("/api/health", (_request, response) => {
-    response.json({ ok: true, version:'7.0.0', database: databaseUrl ? "postgresql" : "memoria-local" });
+    response.json({ ok: true, version:'7.1.0', database: databaseUrl ? "postgresql" : "memoria-local" });
   });
 
   app.get("/api/catalog", async (_request, response) => {
@@ -2564,7 +2564,7 @@ export async function createApplication({ store, useMemory = false } = {}) {
       projectProductionSignature(record.payload) !==
       projectProductionSignature(current);
     if(calculationSignature(record.payload)!==calculationSignature(current) && !permitted(request.auth.user,'quote')) throw fail('Tu perfil puede gestionar el trabajo, pero no cambiar su valorización.',403);
-    if(['5.5','6.0','6.1','7.0'].includes(current.settings?.calculationVersion)&&requestedStatus==='despacho'&&current.project.status!=='despacho'){const tasks=(await database.listV5('task:')).filter(t=>t.groupId===(current.groupId||current.id)&&t.required&&['boards','slabs','installations'].includes(t.area));const siblings=(await database.listProjects({role:'superadmin'})).filter(p=>(p.groupId||p.id)===(current.groupId||current.id));if(!productionReady(siblings,tasks)&&!(request.body.readyForDelivery===true&&permitted(request.auth.user,'tasks')))throw fail('Valida las tareas de producción o confirma que el pedido está procesado, revisado y listo para entrega o carga. No es necesario contratar ni programar transporte.');}
+    if(['5.5','6.0','6.1','7.0','7.1'].includes(current.settings?.calculationVersion)&&requestedStatus==='despacho'&&current.project.status!=='despacho'){const tasks=(await database.listV5('task:')).filter(t=>t.groupId===(current.groupId||current.id)&&t.required&&['boards','slabs','installations'].includes(t.area));const siblings=(await database.listProjects({role:'superadmin'})).filter(p=>(p.groupId||p.id)===(current.groupId||current.id));if(!productionReady(siblings,tasks)&&!(request.body.readyForDelivery===true&&permitted(request.auth.user,'tasks')))throw fail('Valida las tareas de producción o confirma que el pedido está procesado, revisado y listo para entrega o carga. No es necesario contratar ni programar transporte.');}
     const dimensionError = productionChanged
       ? projectDimensionError(record, catalog.materials, catalog.edgeBands)
       : "";

@@ -1,3 +1,4 @@
+import {optimizeLayout71} from './v71-optimizer.js';
 import {improveLayout7,leftovers7,cuts7} from './v7-optimizer.js';
 import { priceV5 } from './v5-pricing.js';
 import { isV51, serviceKeyFor } from './v51-domain.js';
@@ -1054,7 +1055,7 @@ export function optimize(material, pieces, edgeBands, settings = {}) {
       ) || 0,
     ),
     optimizationMode:
-      settings.optimizationMode === "free" ? "free" : "longitudinal",
+      settings.optimizationMode === "free" ? "free" : settings.calculationVersion==='7.1'&&settings.optimizationMode==='transversal'?'transversal':"longitudinal",
     boardDiscount: Math.min(100, Math.max(0, Number(settings.boardDiscount) || 0)),
     edgeDiscount: Math.min(100, Math.max(0, Number(settings.edgeDiscount) || 0)),
     servicesDiscount: Math.min(
@@ -1083,7 +1084,7 @@ export function optimize(material, pieces, edgeBands, settings = {}) {
     );
 
   const layouts = [
-    packLayout(layoutMaterial, expanded, normalizedSettings, "longitudinal"),
+    packLayout(layoutMaterial, expanded, normalizedSettings, normalizedSettings.optimizationMode==='transversal'?'transversal':"longitudinal"),
   ];
   if (normalizedSettings.optimizationMode === "free") {
     layouts.push(
@@ -1107,6 +1108,7 @@ export function optimize(material, pieces, edgeBands, settings = {}) {
     return { fragments: leftovers.length, largest };
   };
   if(settings.calculationVersion==='7.0')for(let i=0;i<layouts.length;i++)layouts[i]=improveLayout7(layouts[i],layoutMaterial,normalizedSettings.kerf);
+  if(settings.calculationVersion==='7.1')for(let i=0;i<layouts.length;i++)layouts[i]=optimizeLayout71(layouts[i],layoutMaterial,normalizedSettings.kerf,layouts[i].plates[0]?.cutAxis==='transversal'?'X':'Y');
   layouts.sort(
     (a, b) => {
       const aReusable = reusableScoreFor(a);
@@ -1158,7 +1160,7 @@ export function optimize(material, pieces, edgeBands, settings = {}) {
   const boardSubtotal = plates.length * materialUnitPrice;
   const edgeSubtotal = Object.entries(metersByEdge).reduce((total, [id, meters]) => {
     const price = edgeBands.find((item) => item.id === id)?.price ?? 0;
-    return total + meters * (['5.5','6.0','6.1','7.0'].includes(settings.calculationVersion)?1.05:isV51(settings)?1.02:1) * price;
+    return total + meters * (['5.5','6.0','6.1','7.0','7.1'].includes(settings.calculationVersion)?1.05:isV51(settings)?1.02:1) * price;
   }, 0);
   const cutCount = plates.reduce(
     (total, plate) =>
@@ -1445,10 +1447,10 @@ export function optimizeProject(
           material: edge.material || "",
           thickness: Number(edge.thickness) || 0,
           meters: Number(meters) || 0,
-          materialMeters: (Number(meters)||0)*(['5.5','6.0','6.1','7.0'].includes(settings.calculationVersion)?1.05:isV51(settings)?1.02:1),
-          wasteMeters: (Number(meters)||0)*(['5.5','6.0','6.1','7.0'].includes(settings.calculationVersion)?.05:isV51(settings)?.02:0),
+          materialMeters: (Number(meters)||0)*(['5.5','6.0','6.1','7.0','7.1'].includes(settings.calculationVersion)?1.05:isV51(settings)?1.02:1),
+          wasteMeters: (Number(meters)||0)*(['5.5','6.0','6.1','7.0','7.1'].includes(settings.calculationVersion)?.05:isV51(settings)?.02:0),
           unitPrice,
-          materialSubtotal: (Number(meters) || 0) * (['5.5','6.0','6.1','7.0'].includes(settings.calculationVersion)?1.05:isV51(settings)?1.02:1) * unitPrice,
+          materialSubtotal: (Number(meters) || 0) * (['5.5','6.0','6.1','7.0','7.1'].includes(settings.calculationVersion)?1.05:isV51(settings)?1.02:1) * unitPrice,
           serviceRate,
           serviceSubtotal: (Number(meters) || 0) * serviceRate,
         };
@@ -1497,7 +1499,7 @@ export function optimizeProject(
         serviceSubtotal: item.meters * item.unitPrice,
       })),
   };
-  if(['6.1','7.0'].includes(settings.calculationVersion)) {
+  if(['6.1','7.0','7.1'].includes(settings.calculationVersion)) {
     projectResult.finishSummaries=materialResults.flatMap(({material,result})=>['bevel','miter45'].map(finishId=>{
       const meters=Number(result.summary.finishMetersByType?.[finishId])||0;
       const serviceKey=(material.materialType==='stone'?'otherSlab':'stone')+(finishId==='bevel'?'BevelRate':'Miter45Rate');
@@ -1508,7 +1510,7 @@ export function optimizeProject(
     summary.servicesSubtotal=summary.cuttingSubtotal+summary.bandingSubtotal+summary.finishSubtotal;
     for(const r of projectResult.materialSummaries)r.finishSubtotal=projectResult.finishSummaries.filter(f=>f.materialId===r.materialId).reduce((n,f)=>n+f.serviceSubtotal,0);
   }
-  return ['5.0','5.1','5.5','6.0','6.1','7.0'].includes(settings.calculationVersion) ? priceV5(projectResult,activeMaterials,edgeBands,settings) : projectResult;
+  return ['5.0','5.1','5.5','6.0','6.1','7.0','7.1'].includes(settings.calculationVersion) ? priceV5(projectResult,activeMaterials,edgeBands,settings) : projectResult;
 }
 
 export function summarizePlateLeftovers(plate) {
@@ -2067,7 +2069,7 @@ export function drawCutPlan(
   ctx.fillText("TOTAL ML DE CORTE", metricLabelX, 52);
   ctx.fillText(neolith ? "TOTAL ML DE ACABADOS" : "TOTAL ML DE ENCHAPE", metricLabelX, 76);
   ctx.fillText("PASADAS / PÉRDIDA TOTAL", metricLabelX, 100);
-  ctx.fillText(['5.1','5.5','6.0','6.1','7.0'].includes(context.calculationVersion)?"CONSUMO DE DISCO POR CORTE":"DISCO NOMINAL / POR PASADA", metricLabelX, 124);
+  ctx.fillText(['5.1','5.5','6.0','6.1','7.0','7.1'].includes(context.calculationVersion)?"CONSUMO DE DISCO POR CORTE":"DISCO NOMINAL / POR PASADA", metricLabelX, 124);
   ctx.textAlign = "right";
   ctx.fillText(
     productionMetrics.cutMeters.toLocaleString("es-CL", {
@@ -2093,7 +2095,7 @@ export function drawCutPlan(
     100,
   );
   ctx.fillText(
-    `${['5.1','5.5','6.0','6.1','7.0'].includes(context.calculationVersion)?'':bladeThickness.toLocaleString("es-CL")+' / '}${effectiveKerf.toLocaleString(
+    `${['5.1','5.5','6.0','6.1','7.0','7.1'].includes(context.calculationVersion)?'':bladeThickness.toLocaleString("es-CL")+' / '}${effectiveKerf.toLocaleString(
       "es-CL",
     )} mm`,
     metricValueX,
@@ -2635,7 +2637,7 @@ export function drawCutPlan(
     }
   }
 
-  const listTop = oy + edgeBlockHeight + cutSequenceHeight;
+  const listTop = oy + edgeBlockHeight + cutSequenceHeight + (context.calculationVersion==='7.1'?18:0);
   const listAvailableHeight = Math.max(170, signatureTop - listTop - 78);
   const workflowRowHeight = workflowRows.length
     ? Math.min(34, Math.max(18, Math.floor(listAvailableHeight / workflowRows.length)))

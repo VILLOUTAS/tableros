@@ -1,11 +1,11 @@
 import {SERVICE_KEYS61} from './v61-domain.js';
 import {SERVICE_KEYS55} from './v55-domain.js';
-export const RELEASE = '7.0';
-export const isV51 = settings => ['5.1','5.5','6.0','6.1','7.0'].includes(settings?.calculationVersion);
+export const RELEASE = '7.1';
+export const isV51 = settings => ['5.1','5.5','6.0','6.1','7.0','7.1'].includes(settings?.calculationVersion);
 export const normalizeSearch = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 export const internalUser = user => (user?.roles || [user?.role]).some(r => ['superadmin','admin','comercial','produccion','instalacion','logistica','supervisor','finanzas','operador','instalador'].includes(r));
 export const canSchedule = (user, kind) => (user?.roles || [user?.role]).some(r => ['superadmin','admin',kind === 'installations' ? 'instalacion' : 'produccion'].includes(r));
-export const CALENDARS = {boards:'Tableros',slabs:'Placas',installations:'Instalaciones'};
+export const CALENDARS = {boards:'Tableros',slabs:'Placas',installations:'Instalaciones',fabrication:'Fabricación'};
 export const SCHEDULE_STATES = {scheduled:'Programado',in_progress:'En ejecución',completed:'Terminado',cancelled:'Anulado'};
 const root = (id,name,family,children) => ({id,name,family,active:true,children:children.map(([id,name,future])=>({id,name,family,active:!future,comingSoon:!!future}))});
 export const TAXONOMY51 = [

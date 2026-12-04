@@ -1,8 +1,18 @@
-# Casa Diseño Multiespacio · Plataforma V7.0.0
+# Casa Diseño Multiespacio · Plataforma V7.1.0
 
-Actualización completa del repositorio `VILLOUTAS/tableros`. Conserva el servicio existente y su misma base PostgreSQL. Comienza por [ACTUALIZACION_V7.0.md](ACTUALIZACION_V7.0.md).
+Actualización completa del repositorio `VILLOUTAS/tableros`. Conserva el servicio existente y su misma base PostgreSQL. Comienza por [ACTUALIZACION_V7.1.md](ACTUALIZACION_V7.1.md).
 
-## Versión 7.0
+## Mejoras V7.1
+
+- Motor de corte recursivo: reutiliza sobrantes mediante cortes secundarios en ambas direcciones. Prioridad inicial longitudinal, transversal o sin prioridad; varias estrategias de distribución y comparación con V7. Conserva veta, medidas útiles, despunte y consumo de disco.
+- Calendarios de Tableros, Placas, Instalaciones, Otras actividades, Operadores, Despachos, Fabricación y Total. Vistas mensual/semanal, todos los días del intervalo y filtro por operador o externo.
+- Agenda de fabricación y personas asignadas en las programaciones. La vista Total agrupa la programación del proyecto para evitar duplicarla con sus servicios.
+- Incluye la corrección de responsables reales y registros mensuales de V7: historial, anulación y pagos protegidos.
+- Cotizaciones anteriores conservan motor y resultado hasta crear una nueva revisión. Misma base de datos y mismos usuarios.
+
+Consulta [los cambios y pruebas V7.1](docs/VALIDACION_V7.1.md).
+
+## Funciones conservadas de V7.0
 
 - Optimización con reutilización de cavidades y consolidación de la última placa en las anteriores. Respeta veta, orientación, medidas útiles, despuntes y consumo de disco. El plano conserva una secuencia de cortes rectangulares ejecutable. Las cotizaciones anteriores conservan su motor y resultado guardado.
 - Menú principal: Panel, Proyectos, CRM Producción, Catálogo de Productos, Catálogo de Servicios, Despachos y Administración, según los permisos de cada perfil.
@@ -28,11 +38,11 @@ npm run build
 npm start
 ```
 
-En Render actualiza el servicio existente, conserva `DATABASE_URL` y las demás variables. No crees una base nueva ni reinicialices usuarios. El endpoint `/api/health` informa `7.0.0`.
+En Render actualiza el servicio existente, conserva `DATABASE_URL` y las demás variables. No crees una base nueva ni reinicialices usuarios. El endpoint `/api/health` informa `7.1.0`.
 
 ## Documentación
 
-- [Instalación y actualización](ACTUALIZACION_V7.0.md)
+- [Instalación y actualización](ACTUALIZACION_V7.1.md)
 - [Operación diaria, equipos y pagos](docs/OPERACION_V7.0.md)
 - [Carga masiva de catálogos](docs/CATALOGOS_EXCEL_V7.0.md)
 - [Validación de la entrega](docs/VALIDACION_V7.0.md)

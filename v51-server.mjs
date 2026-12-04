@@ -1,3 +1,4 @@
+import {atomic} from './v55-server.mjs';
 import {randomUUID} from 'node:crypto';
 import {mergeConfig,permitted} from './src/v5-domain.js';
 import {TAXONOMY51,FREIGHT51,internalUser,canSchedule,validDate,CALENDARS,SCHEDULE_STATES} from './src/v51-domain.js';
@@ -15,17 +16,12 @@ export async function initializeV51(db) {
 }
 
 async function putSchedule(db,id,payload,expectedVersion) {
-  if(db.pool) {
-    const saved=await db.pool.query(`INSERT INTO v5_documents(id,payload) VALUES($1,$2::jsonb)
-      ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=now()
-      WHERE COALESCE((v5_documents.payload->>'version')::int,0)=$3 RETURNING payload`,[id,JSON.stringify(payload),expectedVersion]);
-    if(!saved.rows.length)throw fail('Otra persona cambió esta programación. Actualiza el calendario.',409);
-  } else {
-    const old=await db.getV5(id);
-    if(old&&old.version!==expectedVersion)throw fail('Otra persona cambió esta programación. Actualiza el calendario.',409);
-    await db.putV5(id,payload);
-  }
+ return atomic(db,id,async tx=>{const old=await tx.getV5(id);if(old&&old.version!==expectedVersion)throw fail('Otra persona cambió esta programación. Actualiza el calendario.',409);await tx.putV5(id,payload);
+ const users=(await Promise.all((payload.operatorIds||[]).map(id=>tx.getV5('operator:'+id)))).map(o=>o?.userId).filter(Boolean);
+ for(const quoteId of payload.quoteIds){const p=await tx.getProject(quoteId);if(!p)throw fail('Cotización no encontrada.',404);const assigned=[...new Set([...(p.assignedOperatorIds||[]),...users])];if(assigned.length!==(p.assignedOperatorIds||[]).length)await tx.saveProject({id:p.id,ownerId:p.ownerId,assignedTo:p.assignedTo,project:p.project,payload:{...p,assignedOperatorIds:assigned},summary:p.summary,expectedVersion:p.rowVersion||0});}
+ });
 }
+
 function oldSchedules(projects,schedules) {
   const dateOnly=value=>(value instanceof Date?value.toISOString():String(value)).slice(0,10);
   return projects.filter(p=>p.executionDate&&!schedules.some(e=>e.legacyQuoteId===p.id)).map(p=>({id:'legacy:'+p.id,legacyQuoteId:p.id,groupId:p.groupId||p.id,quoteIds:[p.id],kind:p.workType==='slabs'?'slabs':'boards',title:p.quoteName||p.project.projectName,startDate:dateOnly(p.executionDate),endDate:dateOnly(p.deliveryDate||p.executionDate),status:['despacho','entregado'].includes(p.project.status)?'completed':p.project.status==='produccion'?'in_progress':'scheduled',version:0,legacy:true}));
@@ -45,7 +41,7 @@ export function registerV51Routes(app,{db,authenticate,csrf,buildCatalog,normali
     if(selected.some(p=>!p))throw fail('Cotización no encontrada.',404);
     const groupId=selected[0].groupId||selected[0].id;
     if(selected.some(p=>(p.groupId||p.id)!==groupId))throw fail('Las cotizaciones deben pertenecer al mismo proyecto.');
-    if(b.kind!=='installations'&&selected.some(p=>!quoteWorkAreas60(p).includes(b.kind)))throw fail('Selecciona cotizaciones de la agenda indicada.');
+    if(!['installations','fabrication'].includes(b.kind)&&selected.some(p=>!quoteWorkAreas60(p).includes(b.kind)))throw fail('Selecciona cotizaciones de la agenda indicada.');
     if(!validDate(b.startDate)||!validDate(b.endDate||b.startDate)||(b.endDate&&b.endDate<b.startDate))throw fail('Revisa las fechas de inicio y término.');
     if(!SCHEDULE_STATES[b.status||'scheduled'])throw fail('Estado de programación inválido.');
     const legacyId=String(b.id||'').startsWith('legacy:')?String(b.id).slice(7):null;
@@ -53,9 +49,10 @@ export function registerV51Routes(app,{db,authenticate,csrf,buildCatalog,normali
     const id=legacyId?'legacy-'+legacyId:b.id||randomUUID(),current=await db.getV5('schedule:'+id);
     if(b.id&&!legacyId&&!current)throw fail('Programación no encontrada.',404);
     if(current&&(current.kind!==b.kind||current.groupId!==groupId))throw fail('Conserva el proyecto y la agenda de esta programación.');
+    const operatorIds=b.operatorIds??current?.operatorIds??[];if(!Array.isArray(operatorIds)||operatorIds.length>50||new Set(operatorIds).size!==operatorIds.length||(await Promise.all(operatorIds.map(id=>db.getV5('operator:'+id)))).some(o=>!o?.active))throw fail('Selecciona personas activas, sin repetir.');
     const expected=Number(b.version||0);if(current&&expected!==current.version)throw fail('Otra persona cambió esta programación. Actualiza el calendario.',409);
     const {history,...previous}=current||{};
-    const next={id,groupId,quoteIds,kind:b.kind,title:String(b.title||selected[0].quoteName||selected[0].project.projectName).slice(0,160),startDate:b.startDate,endDate:b.endDate||b.startDate,status:b.status||'scheduled',responsible:String(b.responsible||'').slice(0,160),notes:String(b.notes||'').slice(0,3000),legacyQuoteId:current?.legacyQuoteId||legacyId||null,version:expected+1,updatedAt:new Date().toISOString(),updatedBy:req.auth.user.id,history:[...(history||[]),...(current?[previous]:[])]};
+    const next={id,groupId,quoteIds,operatorIds,kind:b.kind,title:String(b.title||selected[0].quoteName||selected[0].project.projectName).slice(0,160),startDate:b.startDate,endDate:b.endDate||b.startDate,status:b.status||'scheduled',responsible:String(b.responsible||'').slice(0,160),notes:String(b.notes||'').slice(0,3000),legacyQuoteId:current?.legacyQuoteId||legacyId||null,version:expected+1,updatedAt:new Date().toISOString(),updatedBy:req.auth.user.id,history:[...(history||[]),...(current?[previous]:[])]};
     await putSchedule(db,'schedule:'+id,next,expected);res.status(current?200:201).json({schedule:next});
   });
   app.post('/api/v51/catalog/dimensions',authenticate,csrf,async(req,res)=>{

@@ -1,8 +1,8 @@
-CASA DISEÑO MULTIESPACIO - ACTUALIZACIÓN V7.0.0
+CASA DISEÑO MULTIESPACIO - ACTUALIZACIÓN V7.1.0
 
 Repositorio: https://github.com/VILLOUTAS/tableros
 
-1. Lee ACTUALIZACION_V7.0.md y respalda la base y el código actuales.
+1. Lee ACTUALIZACION_V7.1.md y respalda la base y el código actuales.
 2. En tu repositorio existente: Fetch/Pull origin.
 3. Copia el CONTENIDO del ZIP en la raíz, reemplazando los archivos coincidentes.
    Conserva .git, .env, fotografías y otros archivos propios.
@@ -13,13 +13,13 @@ Repositorio: https://github.com/VILLOUTAS/tableros
    npm ci --include=dev
    npm test
    npm run build
-6. Commit sugerido: Actualizar plataforma Casa Diseño a V7.0.0
+6. Commit sugerido: Actualizar plataforma Casa Diseño a V7.1.0
 7. Push origin con la cuenta autorizada.
 8. Render: servicio EXISTENTE y la misma DATABASE_URL.
    Build: npm ci --include=dev && npm test && npm run build
    Start: npm start
    Health: /api/health
-9. Comprueba /api/health: 7.0.0 y PostgreSQL. Revisa cotizaciones y pagos anteriores.
+9. Comprueba /api/health: 7.1.0 y PostgreSQL. Revisa cotizaciones y pagos anteriores.
 10. Prueba nuevo plano, búsqueda por fase, duplicación, equipos, validación diaria,
     revisión mensual y descarga/recarga del Excel del catálogo.
 11. Despacho en CRM admite retiro o carga sin contratar transporte.
