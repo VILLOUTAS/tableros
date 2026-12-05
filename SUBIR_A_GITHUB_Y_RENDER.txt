@@ -1,29 +1,15 @@
-CASA DISEÑO MULTIESPACIO - ACTUALIZACIÓN V7.1.0
+ACTUALIZAR EL REPOSITORIO EXISTENTE A V7.2.0
 
-Repositorio: https://github.com/VILLOUTAS/tableros
-
-1. Lee ACTUALIZACION_V7.1.md y respalda la base y el código actuales.
-2. En tu repositorio existente: Fetch/Pull origin.
-3. Copia el CONTENIDO del ZIP en la raíz, reemplazando los archivos coincidentes.
-   Conserva .git, .env, fotografías y otros archivos propios.
-   package.json, server.mjs, v7-server.mjs, v7-catalog.mjs y render.yaml van en la raíz.
-4. No subas solo el ZIP ni una carpeta contenedora. No incluyas secretos,
-   respaldos, node_modules, dist ni datos de prueba.
-5. Con Node 24:
-   npm ci --include=dev
-   npm test
-   npm run build
-6. Commit sugerido: Actualizar plataforma Casa Diseño a V7.1.0
-7. Push origin con la cuenta autorizada.
-8. Render: servicio EXISTENTE y la misma DATABASE_URL.
+1. Abrir VILLOUTAS/tableros en GitHub Desktop y hacer Fetch/Pull.
+2. Descomprimir el paquete. Copiar TODO su contenido en la raíz del repositorio, combinando carpetas y reemplazando archivos.
+3. Conservar .git, .env, variables y fotografías propias. No crear otra base.
+4. Con Node 24 ejecutar npm ci --include=dev, npm test y npm run build.
+5. Crear commit: Actualizar Casa Diseño a V7.2.0. Hacer Push origin.
+6. En Render actualizar el mismo servicio y conservar DATABASE_URL.
    Build: npm ci --include=dev && npm test && npm run build
    Start: npm start
-   Health: /api/health
-9. Comprueba /api/health: 7.1.0 y PostgreSQL. Revisa cotizaciones y pagos anteriores.
-10. Prueba nuevo plano, búsqueda por fase, duplicación, equipos, validación diaria,
-    revisión mensual y descarga/recarga del Excel del catálogo.
-11. Despacho en CRM admite retiro o carga sin contratar transporte.
+   Health: /api/health (debe informar 7.2.0)
+7. Actualizar la página del navegador al terminar el despliegue.
 
-Paquete completo probado localmente. Incluye instrucciones y documentación.
-La publicación en GitHub y el despliegue se realizan al instalar el paquete.
-No crear otra base ni servicio. Los modelos 3D quedan para V8.
+Leer ACTUALIZACION_V7.2.md para usar el editor, DXF y recursos por actividad.
+No se incluyen credenciales, node_modules ni compilados. Render compila desde el código.

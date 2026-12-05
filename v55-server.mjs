@@ -1,3 +1,4 @@
+import {taskResourceLines72} from './v72-server.mjs';
 import {randomUUID} from 'node:crypto';
 import {permitted,rolesOf,discountedLine,mergeConfig,stripCosts} from './src/v5-domain.js';
 import {internalUser,validDate,successor} from './src/v51-domain.js';
@@ -82,8 +83,9 @@ export async function prepareSale55(p,catalog,config,user){
 }
 async function costReport55(db,p){
  const resource=await db.getV5('resources:'+p.id)||{quoteId:p.id,version:0,lines:materialCostLines(p)},entries=(await db.listV5('entry:')).filter(e=>e.quoteId===p.id&&e.validated);
- const planned=resource.lines.reduce((n,l)=>n+(l.unitCost==null?0:l.plannedQuantity*l.unitCost),0),actual=resource.lines.reduce((n,l)=>n+(l.unitCost==null?0:l.actualQuantity*l.unitCost),0),labor=entries.reduce((n,e)=>n+(e.payAmount||0),0),missing=resource.lines.filter(l=>l.unitCost==null).map(l=>l.name).concat(entries.filter(e=>e.payAmount==null).map(e=>'Tarifa: '+e.serviceSku));
- return {...resource,groupId:p.groupId||p.id,projectName:p.project.projectName,plannedCost:planned,actualCost:actual+labor,laborCost:labor,netRevenue:p.summary?.net||0,margin:(p.summary?.net||0)-actual-labor,missingCosts:missing,complete:missing.length===0&&resource.lines.length>0};
+ const activityLines=await taskResourceLines72(db,p.id),allResourceLines=[...resource.lines,...activityLines];
+ const planned=allResourceLines.reduce((n,l)=>n+(l.unitCost==null?0:l.plannedQuantity*l.unitCost),0),actual=allResourceLines.reduce((n,l)=>n+(l.unitCost==null?0:l.actualQuantity*l.unitCost),0),labor=entries.reduce((n,e)=>n+(e.payAmount||0),0),missing=allResourceLines.filter(l=>l.unitCost==null).map(l=>l.name).concat(entries.filter(e=>e.payAmount==null).map(e=>'Tarifa: '+e.serviceSku));
+ return {...resource,activityLines,groupId:p.groupId||p.id,projectName:p.project.projectName,plannedCost:planned,actualCost:actual+labor,laborCost:labor,netRevenue:p.summary?.net||0,margin:(p.summary?.net||0)-actual-labor,missingCosts:missing,complete:missing.length===0&&allResourceLines.length>0};
 }
 export function registerV55Routes(app,{db,authenticate,csrf,buildCatalog,canReadProject}){
  const config=()=>db.getV5('v55:settings');
@@ -169,10 +171,10 @@ export function registerV55Routes(app,{db,authenticate,csrf,buildCatalog,canRead
   await db.putV5('pay-rate:'+rate.id,rate);res.status(201).json({rate});
  });
  app.post('/api/v55/tasks',authenticate,csrf,guard('tasks'),async(req,res)=>{
-  const b=req.body,p=await project(req,b.quoteId);if(['6.1','7.0','7.1'].includes(p.settings?.calculationVersion))throw fail('Asigna los servicios generados por el pedido desde Servicios y tareas.',409);if(!canOperateArea(req.auth.user,b.area))throw fail('Área fuera de tus atribuciones.',403);
+  const b=req.body,p=await project(req,b.quoteId);if(['6.1','7.0','7.1','7.2'].includes(p.settings?.calculationVersion))throw fail('Asigna los servicios generados por el pedido desde Servicios y tareas.',409);if(!canOperateArea(req.auth.user,b.area))throw fail('Área fuera de tus atribuciones.',403);
   if(!['facturado_pagado','produccion','despacho'].includes(p.project.status))throw fail('Primero debe estar facturado y pagado.');
   const o=await db.getV5('operator:'+b.operatorId),catalog=await buildCatalog(),service=p.saleLines?.find(l=>l.sku===b.serviceSku&&l.productSnapshot?.productType==='service')?.productSnapshot||catalog.services.find(s=>s.sku===b.serviceSku&&s.active!==false),c=await config();
-  if(!o?.active||!o.areas.includes(b.area)||!service)throw fail('Selecciona un operador y un servicio del área.');
+  if(!o?.active||!service)throw fail('Selecciona un operador y un servicio del área.');
   if(service.taskArea&&service.taskArea!==b.area)throw fail('El servicio corresponde al área '+service.taskArea+'.');
   if(!quoteWorkAreas60(p).includes(b.area)&&b.area!=='dispatch')throw fail('El área no corresponde a los servicios de esta cotización.');
   const quantity=numeric(b.quantity,'objetivo',.001,100000);if(!validDate(b.startDate)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(b.startTime||'08:00'))throw fail('Fecha/hora inválida.');
@@ -233,7 +235,7 @@ export function registerV55Routes(app,{db,authenticate,csrf,buildCatalog,canRead
  app.get('/api/v55/groups/:id/costs',authenticate,staff,guard('costs'),async(req,res)=>{
   const quotes=(await db.listProjects(req.auth.user)).filter(p=>(p.groupId||p.id)===req.params.id);if(!quotes.length)throw fail('Proyecto no encontrado.',404);
   const reports=await Promise.all(quotes.map(p=>costReport55(db,p))),sum=k=>reports.reduce((n,r)=>n+Number(r[k]||0),0);
-  res.json({group:true,groupId:req.params.id,projectName:quotes[0].project.projectName,quoteIds:quotes.map(p=>p.id),lines:reports.flatMap(r=>r.lines.map(l=>({...l,quoteId:r.quoteId}))),plannedCost:sum('plannedCost'),actualCost:sum('actualCost'),laborCost:sum('laborCost'),netRevenue:sum('netRevenue'),margin:sum('margin'),missingCosts:reports.flatMap(r=>r.missingCosts),complete:reports.every(r=>r.complete)});
+  res.json({group:true,groupId:req.params.id,projectName:quotes[0].project.projectName,quoteIds:quotes.map(p=>p.id),activityLines:reports.flatMap(r=>r.activityLines||[]),lines:reports.flatMap(r=>r.lines.map(l=>({...l,quoteId:r.quoteId}))),plannedCost:sum('plannedCost'),actualCost:sum('actualCost'),laborCost:sum('laborCost'),netRevenue:sum('netRevenue'),margin:sum('margin'),missingCosts:reports.flatMap(r=>r.missingCosts),complete:reports.every(r=>r.complete)});
  });
  app.post('/api/v55/projects/:id/costs',authenticate,csrf,staff,async(req,res)=>{
   const p=await project(req,req.params.id),user=req.auth.user,b=req.body;if(!permitted(user,'resources')&&!rolesOf(user).includes('superadmin')&&!(rolesOf(user).includes('admin')&&permitted(user,'costs')))throw fail('Sin permiso de insumos.',403);

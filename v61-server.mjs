@@ -1,3 +1,4 @@
+import {resourcePlan72} from './v72-server.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {atomic} from './v55-server.mjs';
 import {initializeV60} from './v60-server.mjs';
@@ -43,7 +44,7 @@ export async function syncOrder61(db,p,catalog){
    const quantity=Math.max(0,d.quantity-allocated),produced=entries.filter(e=>e.taskId===id&&e.validated).reduce((n,e)=>n+e.quantity,0);
    if(produced>quantity+1e-6)throw fail('La revisión reduce trabajo ya registrado: '+d.name+'.');
    if(existing){if(existing.quantity!==quantity||existing.groupId!==(p.groupId||p.id))await tx.putV5('task:'+id,{...existing,quantity,required:quantity>0,status:quantity===0?'cancelled':existing.status==='cancelled'?(existing.operatorId?'scheduled':'unassigned'):existing.status,groupId:p.groupId||p.id,version:existing.version+1,orderRevision:p.revisionNo});}
-   else if(quantity>0)await tx.putV5('task:'+id,{id,quoteId:p.id,groupId:p.groupId||p.id,demandKey:key,auto:true,workModel:['7.0','7.1'].includes(p.settings?.calculationVersion)?'7.0':undefined,release:'6.1',operatorId:null,assignedUserId:null,operator:'Sin asignar',serviceSku:d.sku,name:d.name,area:d.area,unit:d.unit,quantity,required:true,status:'unassigned',actualEnd:null,version:1,orderRevision:p.revisionNo,serviceSnapshot:d.serviceSnapshot,payUnitRate:d.payUnitRate,createdAt:now()});
+   else if(quantity>0){await tx.putV5('task:'+id,{id,quoteId:p.id,groupId:p.groupId||p.id,demandKey:key,auto:true,workModel:['7.0','7.1','7.2'].includes(p.settings?.calculationVersion)?'7.0':undefined,release:'6.1',operatorId:null,assignedUserId:null,operator:'Sin asignar',serviceSku:d.sku,name:d.name,area:d.area,unit:d.unit,quantity,required:true,status:'unassigned',actualEnd:null,version:1,orderRevision:p.revisionNo,serviceSnapshot:d.serviceSnapshot,payUnitRate:d.payUnitRate,createdAt:now()});const cfg=await tx.getV5('v72:settings'),lines=cfg?.templates?.[d.sku];if(lines?.length&&!await tx.getV5('resource72:'+id)){const plan=await resourcePlan72(tx,{lines},{id:'service-template',role:'superadmin'});await tx.putV5('resource72:'+id,{...plan,taskId:id,quoteId:p.id});}}
   }
   const keys=new Set(demands.map(d=>keyOf(p.id,d)));
   for(const t of tasks.filter(t=>t.auto&&!t.operatorId&&!keys.has(t.demandKey)&&t.status!=='cancelled')){
@@ -70,14 +71,14 @@ export function registerV61Routes(app,{db,authenticate,csrf,buildCatalog,canRead
  });
  app.post('/api/v61/operators',authenticate,csrf,guard('tasks'),async(req,res)=>{
   const b=req.body;if(!text(b.name)||!['operator','contractor'].includes(b.kind||'operator'))throw fail('Identifica al operador o subcontratista.');
-  const areas=[...new Set(b.areas||[])];if(!areas.length||areas.some(a=>!['boards','slabs','installations'].includes(a)))throw fail('Selecciona las áreas de trabajo.');
+  const areas=[...new Set(b.areas?.length?b.areas:['boards','slabs','installations'])];if(areas.some(a=>!['boards','slabs','installations'].includes(a)))throw fail('Selecciona las áreas de trabajo.');
   if(b.userId){const u=await db.getUser(b.userId);if(!u?.active||!rolesOf(u).some(r=>['operador','instalador'].includes(r)))throw fail('Cuenta de operador inválida.');}
   const id=b.id||randomUUID(),operator=await atomic(db,'operator:'+id,async tx=>{const old=await tx.getV5('operator:'+id);if(Number(b.version||0)!==Number(old?.version||0))throw fail('La ficha cambió. Actualiza.',409);
   if(old?.userId&&old.userId!==b.userId&&(await tx.listV5('task:')).some(t=>t.operatorId===id&&t.status!=='completed'))throw fail('Conserva la cuenta mientras existan tareas abiertas.');
   const operator={id,name:text(b.name).slice(0,150),kind:b.kind||'operator',areas,userId:b.userId||null,active:b.active!==false,version:(old?.version||0)+1,updatedAt:now(),updatedBy:req.auth.user.id};await tx.putV5('operator:'+id,operator);return operator;});res.json({operator});
  });
  app.post('/api/v61/tasks/:id/assign',authenticate,csrf,guard('tasks'),async(req,res)=>{
-  const t=await taskFor(req,req.params.id),b=req.body,o=await db.getV5('operator:'+b.operatorId);if(!o?.active||!o.areas.includes(t.area))throw fail('Selecciona un responsable habilitado para este servicio.');
+  const t=await taskFor(req,req.params.id),b=req.body,o=await db.getV5('operator:'+b.operatorId);if(!o?.active)throw fail('Selecciona un responsable habilitado para este servicio.');
   const result=await atomic(db,'production:'+t.groupId,async tx=>{
    const task=await tx.getV5('task:'+t.id);if(task.status==='cancelled'||Number(b.version)!==task.version)throw fail('La tarea cambió. Actualiza.',409);
    const entries=(await tx.listV5('entry:')).filter(e=>e.taskId===t.id),produced=entries.filter(e=>e.validated).reduce((n,e)=>n+e.quantity,0),quantity=number(b.quantity??task.quantity,.001);
@@ -116,7 +117,7 @@ export function registerV61Routes(app,{db,authenticate,csrf,buildCatalog,canRead
  });
  app.post('/api/v61/tasks/uncoded',authenticate,csrf,guard('tasks'),async(req,res)=>{
   const b=req.body,p=await getProject(req,b.quoteId);if(!paidStates.includes(p.project.status))throw fail('Primero debe estar facturado y pagado.');if(!text(b.name)||!text(b.unit)||!text(b.reason)||!['boards','slabs','installations'].includes(b.area))throw fail('Indica descripción, unidad, área y motivo del servicio no codificado.');
-  const id=randomUUID(),task={id,quoteId:p.id,groupId:p.groupId||p.id,workModel:['7.0','7.1'].includes(p.settings?.calculationVersion)?'7.0':undefined,release:'6.1',uncoded:true,serviceSku:'NO-COD-'+id.slice(0,8).toUpperCase(),name:text(b.name).slice(0,200),unit:text(b.unit).slice(0,20),area:b.area,quantity:number(b.quantity,.001),operatorId:null,assignedUserId:null,operator:'Sin asignar',required:true,status:'unassigned',version:1,payUnitRate:permitted(req.auth.user,'payRates')&&b.payUnitRate!==''&&b.payUnitRate!=null?number(b.payUnitRate):null,reason:text(b.reason).slice(0,1000),createdAt:now(),createdBy:req.auth.user.id};await db.putV5('task:'+id,task);res.status(201).json(stripCosts({task},req.auth.user));
+  const id=randomUUID(),task={id,quoteId:p.id,groupId:p.groupId||p.id,workModel:['7.0','7.1','7.2'].includes(p.settings?.calculationVersion)?'7.0':undefined,release:'6.1',uncoded:true,serviceSku:'NO-COD-'+id.slice(0,8).toUpperCase(),name:text(b.name).slice(0,200),unit:text(b.unit).slice(0,20),area:b.area,quantity:number(b.quantity,.001),operatorId:null,assignedUserId:null,operator:'Sin asignar',required:true,status:'unassigned',version:1,payUnitRate:permitted(req.auth.user,'payRates')&&b.payUnitRate!==''&&b.payUnitRate!=null?number(b.payUnitRate):null,reason:text(b.reason).slice(0,1000),createdAt:now(),createdBy:req.auth.user.id};await atomic(db,'production:'+task.groupId,async tx=>{await tx.putV5('task:'+id,task);if(b.resourcePlan){const plan=await resourcePlan72(tx,b.resourcePlan,req.auth.user);await tx.putV5('resource72:'+id,{...plan,taskId:id,quoteId:p.id});}});res.status(201).json(stripCosts({task},req.auth.user));
  });
  app.patch('/api/v61/tasks/:id/pay-rate',authenticate,csrf,guard('payRates'),async(req,res)=>{
   const t=await taskFor(req,req.params.id);if(!t.uncoded&&t.release==='6.1')throw fail('Los servicios codificados usan la tarifa de la matriz.');

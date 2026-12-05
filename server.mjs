@@ -1,3 +1,4 @@
+import {registerV72Routes} from './v72-server.mjs';
 import {initializeV7,registerV7Routes} from './v7-server.mjs';
 import {registerCatalog7} from './v7-catalog.mjs';
 import {initializeV61,enrichCatalog61,registerV61Routes,syncOrder61,validateOrderChange61} from './v61-server.mjs';
@@ -1517,6 +1518,7 @@ function projectProductionSignature(project = {}) {
     }),
   );
   const settings = {
+    manualLayout: project.settings?.manualLayout || null,
     calculationVersion: project.settings?.calculationVersion || "legacy-v3",
     perimeterTrim: Number(project.settings?.perimeterTrim) || 0,
     neolithTrim: Number(project.settings?.neolithTrim) || 0,
@@ -1647,6 +1649,7 @@ export async function createApplication({ store, useMemory = false } = {}) {
     res.set('Cache-Control','no-store');
     next();
   });
+  registerV72Routes(app,{db:database,authenticate,csrf,canReadProject});
   registerV7Routes(app,{db:database,authenticate,csrf,buildCatalog:()=>buildRuntimeCatalog(database),canReadProject,projectRecord,prepareProjectV5});
   registerCatalog7(app,{db:database,authenticate,csrf,buildCatalog:()=>buildRuntimeCatalog(database),normalizeCatalogProduct,catalogProductError});
   registerV61Routes(app,{db:database,authenticate,csrf,buildCatalog:()=>buildRuntimeCatalog(database),canReadProject});
@@ -1758,7 +1761,7 @@ export async function createApplication({ store, useMemory = false } = {}) {
   };
 
   app.get("/api/health", (_request, response) => {
-    response.json({ ok: true, version:'7.1.0', database: databaseUrl ? "postgresql" : "memoria-local" });
+    response.json({ ok: true, version:'7.2.0', database: databaseUrl ? "postgresql" : "memoria-local" });
   });
 
   app.get("/api/catalog", async (_request, response) => {
@@ -2564,7 +2567,7 @@ export async function createApplication({ store, useMemory = false } = {}) {
       projectProductionSignature(record.payload) !==
       projectProductionSignature(current);
     if(calculationSignature(record.payload)!==calculationSignature(current) && !permitted(request.auth.user,'quote')) throw fail('Tu perfil puede gestionar el trabajo, pero no cambiar su valorización.',403);
-    if(['5.5','6.0','6.1','7.0','7.1'].includes(current.settings?.calculationVersion)&&requestedStatus==='despacho'&&current.project.status!=='despacho'){const tasks=(await database.listV5('task:')).filter(t=>t.groupId===(current.groupId||current.id)&&t.required&&['boards','slabs','installations'].includes(t.area));const siblings=(await database.listProjects({role:'superadmin'})).filter(p=>(p.groupId||p.id)===(current.groupId||current.id));if(!productionReady(siblings,tasks)&&!(request.body.readyForDelivery===true&&permitted(request.auth.user,'tasks')))throw fail('Valida las tareas de producción o confirma que el pedido está procesado, revisado y listo para entrega o carga. No es necesario contratar ni programar transporte.');}
+    if(['5.5','6.0','6.1','7.0','7.1','7.2'].includes(current.settings?.calculationVersion)&&requestedStatus==='despacho'&&current.project.status!=='despacho'){const tasks=(await database.listV5('task:')).filter(t=>t.groupId===(current.groupId||current.id)&&t.required&&['boards','slabs','installations'].includes(t.area));const siblings=(await database.listProjects({role:'superadmin'})).filter(p=>(p.groupId||p.id)===(current.groupId||current.id));if(!productionReady(siblings,tasks)&&!(request.body.readyForDelivery===true&&permitted(request.auth.user,'tasks')))throw fail('Valida las tareas de producción o confirma que el pedido está procesado, revisado y listo para entrega o carga. No es necesario contratar ni programar transporte.');}
     const dimensionError = productionChanged
       ? projectDimensionError(record, catalog.materials, catalog.edgeBands)
       : "";

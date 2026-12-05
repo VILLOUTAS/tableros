@@ -41,6 +41,8 @@ export function settingsV5(settings, config, user) {
   const kerf=kerfValue(settings?.kerf,c.defaultKerf??3);
   const clean={calculationVersion:V5,kerf,edgeWastePercent:5,includeStoneMaterial:settings?.includeStoneMaterial===true,perimeterTrim:10,neolithTrim:30,
     optimizationMode:['longitudinal','transversal','free'].includes(settings?.optimizationMode)?settings.optimizationMode:'longitudinal'};
+  if(settings?.manualLayout)clean.manualLayout=structuredClone(settings.manualLayout);
+  clean.layoutStartMode=settings?.layoutStartMode==='manual'?'manual':'automatic';
   for(const [key,policy] of Object.entries(c.services)) clean[key]=Number(policy.price)||0;
   clean.servicePolicies=structuredClone(c.services);
   for(const key of ['boardDiscount','edgeDiscount','servicesDiscount']) clean[key]=permitted(user,'discount')?Math.max(0,Math.min(50,Number(settings?.[key])||0)):0;
