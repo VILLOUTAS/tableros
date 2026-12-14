@@ -6,7 +6,7 @@ export function calculationSignature(p={}) {
     custom:Object.entries(p.materialCustomizations||{}).sort(([a],[b])=>a.localeCompare(b)),
     pieces:(p.pieces||[]).map(x=>[x.materialId||p.materialId,Number(x.length),Number(x.width),Number(x.quantity),x.grain,x.measurementMode||'finished',
       ['top','bottom','left','right'].map(side=>x.edges?.[side]||null),['top','bottom','left','right'].map(side=>x.finishes?.[side]||'rough')]),
-    settings:['calculationVersion','kerf','perimeterTrim','neolithTrim','optimizationMode','manualLayout','boardDiscount','edgeDiscount','servicesDiscount','melamineCutRate','specialCutRate','stoneCutPerPlateRate','stoneBevelRate','stoneMiter45Rate','includeStoneMaterial','acrylicCutRate','styleliteCutRate'].map(k=>[k,settings[k]??null])});
+    settings:['calculationVersion','kerf','perimeterTrim','neolithTrim','optimizationMode','cutPolicy','manualLayout','boardDiscount','edgeDiscount','servicesDiscount','melamineCutRate','specialCutRate','stoneCutPerPlateRate','stoneBevelRate','stoneMiter45Rate','includeStoneMaterial','acrylicCutRate','styleliteCutRate'].map(k=>[k,settings[k]??null])});
 }
 export const ROLE_LABELS = {
   superadmin: 'Superadministrador', admin: 'Administrador', comercial: 'Comercial',

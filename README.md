@@ -1,8 +1,10 @@
-# Casa Diseño Multiespacio · Plataforma V7.2.0
+# Casa Diseño Multiespacio · Plataforma V7.2.1
 
 Actualización completa para el repositorio VILLOUTAS/tableros y su servicio Render existente. Conserva PostgreSQL, cuentas, catálogos, cotizaciones, pagos e historial.
 
-Consulta primero [ACTUALIZACION_V7.2.md](ACTUALIZACION_V7.2.md).
+Consulta primero [ACTUALIZACION_V7.2.1.md](ACTUALIZACION_V7.2.1.md).
+
+V7.2.1 corrige las prioridades de corte: longitudinal y transversal organizan todas las franjas principales y agrupan su secuencia. Sin priorizar compara distribuciones buscando menor uso de placas. La veta se respeta por separado. Los planos históricos se conservan hasta recalcular una nueva revisión.
 
 ## Cambios
 
@@ -26,7 +28,7 @@ npm run build
 npm start
 ```
 
-Health: `/api/health`, versión `7.2.0`.
+Health: `/api/health`, versión `7.2.1`.
 
 El modelo geométrico sigue siendo rectangular. Los layers de curvas, perforaciones y ranuras se configuran para geometrías futuras. La preparación del programa de máquina y su compensación de herramienta se realiza en el software CNC. No hay modelos 3D en esta entrega; quedan para V8.
 

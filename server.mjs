@@ -1761,7 +1761,7 @@ export async function createApplication({ store, useMemory = false } = {}) {
   };
 
   app.get("/api/health", (_request, response) => {
-    response.json({ ok: true, version:'7.2.0', database: databaseUrl ? "postgresql" : "memoria-local" });
+    response.json({ ok: true, version:'7.2.1', database: databaseUrl ? "postgresql" : "memoria-local" });
   });
 
   app.get("/api/catalog", async (_request, response) => {

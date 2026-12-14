@@ -1,3 +1,4 @@
+import {optimizeDirectional721,CUT_POLICY721} from './v721-optimizer.js';
 import {manualLayout72} from './v72-layout.js';
 import {optimizeLayout71} from './v71-optimizer.js';
 import {improveLayout7,leftovers7,cuts7} from './v7-optimizer.js';
@@ -1108,8 +1109,10 @@ export function optimize(material, pieces, edgeBands, settings = {}) {
     );
     return { fragments: leftovers.length, largest };
   };
+  const directionalLayouts=settings.cutPolicy===CUT_POLICY721?layouts.map(layout=>optimizeDirectional721(layout,layoutMaterial,normalizedSettings.kerf,layout.plates[0]?.cutAxis==='transversal'?'X':'Y')):[];
   if(settings.calculationVersion==='7.0')for(let i=0;i<layouts.length;i++)layouts[i]=improveLayout7(layouts[i],layoutMaterial,normalizedSettings.kerf);
-  if(['7.1','7.2'].includes(settings.calculationVersion))for(let i=0;i<layouts.length;i++)layouts[i]=optimizeLayout71(layouts[i],layoutMaterial,normalizedSettings.kerf,layouts[i].plates[0]?.cutAxis==='transversal'?'X':'Y');
+  if(['7.1','7.2'].includes(settings.calculationVersion)&&!(settings.cutPolicy===CUT_POLICY721&&normalizedSettings.optimizationMode!=='free'))for(let i=0;i<layouts.length;i++)layouts[i]=optimizeLayout71(layouts[i],layoutMaterial,normalizedSettings.kerf,layouts[i].plates[0]?.cutAxis==='transversal'?'X':'Y');
+  if(settings.cutPolicy===CUT_POLICY721){if(normalizedSettings.optimizationMode==='free')layouts.push(...directionalLayouts);else layouts.splice(0,layouts.length,...directionalLayouts);}
   layouts.sort(
     (a, b) => {
       const aReusable = reusableScoreFor(a);
@@ -1127,6 +1130,7 @@ export function optimize(material, pieces, edgeBands, settings = {}) {
   const { plates, warnings } = layouts[0];
   const plateArea = rawPlate.plateLength * rawPlate.plateWidth;
   for (const plate of plates) {
+    if(settings.cutPolicy===CUT_POLICY721)plate.optimizationMode721=settings.manualLayout?.[material.id]?'manual':normalizedSettings.optimizationMode;
     plate.trim = usable.trim;
     plate.rawPlateLength = rawPlate.plateLength;
     plate.rawPlateWidth = rawPlate.plateWidth;
@@ -2033,9 +2037,7 @@ export function drawCutPlan(
   ctx.fillText(
     fittedText(
       ctx,
-      `PLACA ${plate.materialPlateIndex || plate.index} · PRIMER CORTE: ${
-        plate.cutAxis === "transversal" ? "TRANSVERSAL" : "LONGITUDINAL"
-      } · GENERADO: ${context.generatedAt || new Date().toLocaleString("es-CL")}${
+      `PLACA ${plate.materialPlateIndex || plate.index} · ${plate.optimizationMode721?({longitudinal:'PRIORIDAD LONGITUDINAL',transversal:'PRIORIDAD TRANSVERSAL',free:'SIN PRIORIZAR',manual:'DISTRIBUCIÓN MANUAL'}[plate.optimizationMode721]):'PRIMER CORTE: '+(plate.cutAxis === 'transversal'?'TRANSVERSAL':'LONGITUDINAL')} · GENERADO: ${context.generatedAt || new Date().toLocaleString("es-CL")}${
         context.createdBy ? ` · RESPONSABLE: ${context.createdBy}` : ""
       }`,
       headerWidth,
