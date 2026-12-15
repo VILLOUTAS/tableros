@@ -107,15 +107,15 @@ test('V6.1 producción distribuida, pagos congelados y cierre limitado a tarea a
   assert.equal((await f.ok('/api/projects','GET',undefined,operator.headers)).projects.length,1);assert.equal((await f.ok('/api/projects','GET',undefined,other.headers)).projects.length,0);
   assert.equal((await f.request('/api/v61/tasks/'+t.id+'/assign','POST',{operatorId:o.id,quantity:3,version:t.version},f.headers)).status,400);
   assert.equal((await f.request('/api/v61/tasks/'+t.id+'/complete','POST',{version:t.version},operator.headers)).status,400);
-  const e=(await f.ok('/api/v61/entries','POST',{taskId:t.id,date:'2026-10-05',quantity:2},f.headers,201)).entry;assert.equal(e.payAmount,200);
+  const e=(await f.ok('/api/v61/entries','POST',{taskId:t.id,date:'2026-10-05',quantity:2},f.headers,201)).entry;assert.equal(e.payAmount,16);
   const ownOperations=await f.ok('/api/v61/operations','GET',undefined,operator.headers);assert.equal(ownOperations.entries.length,1);assert.equal('payAmount' in ownOperations.entries[0],false);assert.equal('payRateSnapshot' in ownOperations.entries[0],false);assert.equal('pendingUnitRate' in ownOperations.entries[0],false);
   const svc=(await f.ok('/api/catalog','GET',undefined,f.headers)).services.find(s=>s.sku===t.serviceSku&&s.active);
-  await f.ok('/api/v61/services/'+svc.id+'/pay-rate','PATCH',{payUnitRate:999},finance.headers);assert.equal((await f.store.getV5('entry:'+e.id)).payAmount,200);
+  await f.ok('/api/v61/services/'+svc.id+'/pay-rate','PATCH',{payUnitRate:999},finance.headers);assert.equal((await f.store.getV5('entry:'+e.id)).payAmount,16);
   await f.ok('/api/v61/tasks/'+t.id+'/complete','POST',{version:t.version+1},operator.headers);assert.equal((await f.store.getProject(p.id)).project.status,'produccion');
   await f.ok('/api/v61/entries','POST',{taskId:cut.id,date:'2026-10-05',quantity:cut.quantity},f.headers,201);
   await f.ok('/api/v61/tasks/'+cut.id+'/complete','POST',{version:cut.version+1},operator.headers);assert.equal((await f.store.getProject(p.id)).project.status,'despacho');assert.ok((await f.store.getProject(p.id)).actualProductionEnd);
   assert.equal((await f.request('/api/projects/'+p.id,'PATCH',{invoiceNumber:'HACK'},operator.headers)).status,403);
-  const costs=await f.ok('/api/v55/projects/'+p.id+'/costs');assert.equal(costs.laborCost,200+1500*cut.quantity);
+  const costs=await f.ok('/api/v55/projects/'+p.id+'/costs');assert.equal(costs.laborCost,16+700*cut.quantity);
  }finally{await f.close();}
 });
 test('V5.5 PostgreSQL migra sin duplicar ni borrar datos, con configuración concurrente protegida',async()=>{

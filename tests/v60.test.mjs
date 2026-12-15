@@ -62,15 +62,15 @@ test('V6 servicios configurables, tareas de instalador, costos y tarifas indepen
   const o=(await f.ok('/api/v61/operators','POST',{name:'Instalador de prueba',kind:'operator',userId:installer.id,areas:['installations']})).operator;
   const seed=(await f.ok('/api/v61/operations')).tasks.find(t=>t.quoteId===p.id);
   const task=(await f.ok('/api/v61/tasks/'+seed.id+'/assign','POST',{operatorId:o.id,quantity:seed.quantity,version:seed.version})).task;
-  const entry=(await f.ok('/api/v61/entries','POST',{taskId:task.id,date:'2026-10-05',quantity:2},f.headers,201)).entry;assert.equal(entry.payAmount,10000);
+  const entry=(await f.ok('/api/v61/entries','POST',{taskId:task.id,date:'2026-10-05',quantity:2},f.headers,201)).entry;assert.equal(entry.payAmount,1500);
   const frozen=structuredClone(await f.store.getProject(p.id));
-  for(const u of [admin,logistics,finance]){const report=await f.ok('/api/v60/labor-payables?month=2026-10','GET',undefined,u.headers);assert.equal(report.totals.pendingAmount,10000);assert.equal(report.rows[0].entries[0].amount,10000);assert.equal(JSON.stringify(report).includes('purchasePrice'),false);}
+  for(const u of [admin,logistics,finance]){const report=await f.ok('/api/v60/labor-payables?month=2026-10','GET',undefined,u.headers);assert.equal(report.totals.pendingAmount,1500);assert.equal(report.rows[0].entries[0].amount,1500);assert.equal(JSON.stringify(report).includes('purchasePrice'),false);}
   for(const role of ['comercial','supervisor','produccion','instalacion','operador','cliente']){const u=await f.login(role);assert.equal((await f.request('/api/v60/labor-payables','GET',undefined,u.headers)).status,403);}
   const body={entryIds:[entry.id],date:'2026-10-06',reference:'Transferencia de prueba'};
   assert.equal((await f.request('/api/v60/labor-payments','POST',body,logistics.headers)).status,403);
   const results=await Promise.all([f.request('/api/v60/labor-payments','POST',body,finance.headers),f.request('/api/v60/labor-payments','POST',body,finance.headers)]);assert.deepEqual(results.map(r=>r.status).sort(),[201,409]);
   assert.equal((await f.ok('/api/v60/labor-payables?month=2026-10','GET',undefined,logistics.headers)).totals.pendingAmount,0);
-  assert.equal((await f.store.getV5('entry:'+entry.id)).payAmount,10000);assert.deepEqual(await f.store.getProject(p.id),frozen);
+  assert.equal((await f.store.getV5('entry:'+entry.id)).payAmount,1500);assert.deepEqual(await f.store.getProject(p.id),frozen);
   await f.ok('/api/v61/tasks/'+task.id+'/complete','POST',{version:task.version+1},installer.headers);assert.equal((await f.store.getProject(p.id)).project.status,'despacho');
   const revision=await f.ok('/api/admin/catalog/service/'+s.id,'PATCH',{product:{netPrice:30000}},f.headers);assert.ok(revision);assert.equal((await f.store.getProject(p.id)).summary.net,52000);
  }finally{await f.close();}

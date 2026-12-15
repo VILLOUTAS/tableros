@@ -1,10 +1,16 @@
-# Casa Diseño Multiespacio · Plataforma V7.2.1
+# Casa Diseño Multiespacio · Plataforma V8.0.0
 
 Actualización completa para el repositorio VILLOUTAS/tableros y su servicio Render existente. Conserva PostgreSQL, cuentas, catálogos, cotizaciones, pagos e historial.
 
-Consulta primero [ACTUALIZACION_V7.2.1.md](ACTUALIZACION_V7.2.1.md).
+Consulta primero [ACTUALIZACION_V8.0.md](ACTUALIZACION_V8.0.md).
+
+V8.0.0 agrega viajes programables por Logística y Administración: entregas de varios pedidos a clientes en la ida, retiros de proveedores en el retorno, vehículo/equipo, paradas ordenadas, calendarios y hoja de ruta CSV. Se puede reservar un viaje vacío y completarlo después. Incluye toda la revisión CRM anterior.
+
+Revisión CRM `crm-20261215`: cantidades por pedido y día; reprogramación manual; trabajos, reservas y bloques sin proyecto; plazos configurables y seis colores; panel diario/semanal/mensual con programado versus ejecutado; matriz corregida de 109 servicios. Incluye todos los cambios de la versión 7.2.2 anterior.
 
 V7.2.1 corrige las prioridades de corte: longitudinal y transversal organizan todas las franjas principales y agrupan su secuencia. Sin priorizar compara distribuciones buscando menor uso de placas. La veta se respeta por separado. Los planos históricos se conservan hasta recalcular una nueva revisión.
+
+V7.2.2 agrega una fase final que aprovecha retazos de las placas anteriores antes de aceptar otra placa. Conserva las franjas principales y permite ubicar piezas menores dentro de sobrantes compatibles. Incluye la corrección del retazo 885 × 295 mm para dos piezas de 675 × 100 mm con 5 mm de disco.
 
 ## Cambios
 
@@ -28,9 +34,9 @@ npm run build
 npm start
 ```
 
-Health: `/api/health`, versión `7.2.1`.
+Health: `/api/health`, versión `8.0.0`, build `viajes-despachos`.
 
-El modelo geométrico sigue siendo rectangular. Los layers de curvas, perforaciones y ranuras se configuran para geometrías futuras. La preparación del programa de máquina y su compensación de herramienta se realiza en el software CNC. No hay modelos 3D en esta entrega; quedan para V8.
+El modelo geométrico sigue siendo rectangular. Los layers de curvas, perforaciones y ranuras se configuran para geometrías futuras. La preparación del programa de máquina y su compensación de herramienta se realiza en el software CNC. 
 
 ## Documentación
 

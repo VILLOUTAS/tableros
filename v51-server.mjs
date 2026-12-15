@@ -15,14 +15,17 @@ export async function initializeV51(db) {
   if(db.pool)await db.pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS catalog_v51_single_successor ON catalog_product_revisions(replaces_id) WHERE replaces_id IS NOT NULL AND payload->>'catalogRelease'='5.1'`);
 }
 
+export async function scheduleLock51(db,groupId,id,action){
+ return atomic(db,'production:'+groupId,async tx=>{if(tx.pool){await tx.pool.query('SELECT pg_advisory_xact_lock(hashtext($1))',[id]);return action(tx);}return atomic(tx,id,action);});
+}
 async function putSchedule(db,id,payload,expectedVersion) {
- return atomic(db,id,async tx=>{const old=await tx.getV5(id);if(old&&old.version!==expectedVersion)throw fail('Otra persona cambió esta programación. Actualiza el calendario.',409);await tx.putV5(id,payload);
+ return scheduleLock51(db,payload.groupId,id,async tx=>{const old=await tx.getV5(id);if(Number(old?.version||0)!==expectedVersion)throw fail('Otra persona cambió esta programación. Actualiza el calendario.',409);await tx.putV5(id,payload);
  const users=(await Promise.all((payload.operatorIds||[]).map(id=>tx.getV5('operator:'+id)))).map(o=>o?.userId).filter(Boolean);
  for(const quoteId of payload.quoteIds){const p=await tx.getProject(quoteId);if(!p)throw fail('Cotización no encontrada.',404);const assigned=[...new Set([...(p.assignedOperatorIds||[]),...users])];if(assigned.length!==(p.assignedOperatorIds||[]).length)await tx.saveProject({id:p.id,ownerId:p.ownerId,assignedTo:p.assignedTo,project:p.project,payload:{...p,assignedOperatorIds:assigned},summary:p.summary,expectedVersion:p.rowVersion||0});}
  });
 }
 
-function oldSchedules(projects,schedules) {
+export function oldSchedules(projects,schedules) {
   const dateOnly=value=>(value instanceof Date?value.toISOString():String(value)).slice(0,10);
   return projects.filter(p=>p.executionDate&&!schedules.some(e=>e.legacyQuoteId===p.id)).map(p=>({id:'legacy:'+p.id,legacyQuoteId:p.id,groupId:p.groupId||p.id,quoteIds:[p.id],kind:p.workType==='slabs'?'slabs':'boards',title:p.quoteName||p.project.projectName,startDate:dateOnly(p.executionDate),endDate:dateOnly(p.deliveryDate||p.executionDate),status:['despacho','entregado'].includes(p.project.status)?'completed':p.project.status==='produccion'?'in_progress':'scheduled',version:0,legacy:true}));
 }

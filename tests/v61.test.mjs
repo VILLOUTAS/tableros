@@ -6,7 +6,7 @@ import bcrypt from 'bcryptjs';
 import {PGlite} from '@electric-sql/pglite';
 import {createApplication,PostgresStore} from '../server.mjs';
 import {initializeV61} from '../v61-server.mjs';
-import matrix from '../src/services.v61.generated.js';
+import matrix from '../src/services.v722.generated.js';
 import {serviceDemand61,gridHeaders61} from '../src/v61-domain.js';
 import {parseMappedRows,suggestMapping} from '../src/v5-import.js';
 async function fixture(store){
@@ -23,7 +23,7 @@ async function fixture(store){
 }
 test('V6.1 matriz completa, precios privados por permiso y códigos anteriores conservados',async()=>{
  const f=await fixture();try{
-  const active=f.catalog.services.filter(s=>s.active);assert.equal(active.length,104);assert.equal(new Set(active.map(s=>s.sku)).size,104);
+  const active=f.catalog.services.filter(s=>s.active);assert.equal(active.length,109);assert.equal(new Set(active.map(s=>s.sku)).size,109);
   assert.equal(active.every(s=>s.netPrice!=null&&!s.pricingPending),true);assert.equal(JSON.stringify(active).includes('payUnitRate'),false);assert.equal(JSON.stringify(active).includes('minPrice'),false);
   const internal=(await f.ok('/api/catalog','GET',undefined,f.headers)).services.filter(s=>s.active);for(const s of matrix.services){const r=internal.find(p=>p.sku===s.sku);assert.equal(r.netPrice,s.netPrice);assert.equal(r.minPrice,s.minPrice);assert.equal(r.payUnitRate,s.payUnitRate);assert.equal(r.purchasePrice,null);}
   assert.ok(f.catalog.services.some(s=>s.sku==='SER-NEO-23'&&!s.active));assert.equal(f.svc('SER-PLC-NEO-04').unit,'ml');assert.equal(f.svc('SER-HER-SAL-05').unit,'par');
@@ -37,25 +37,25 @@ test('V6.1 placas completas cobran base; metros lineales solo como servicio sepa
    assert.equal(p.summary.cuttingSubtotal,base*p.summary.boardCount);assert.equal(p.summary.finishSubtotal,bevel);assert.equal(p.summary.net,base*p.summary.boardCount+bevel);
    const demands=serviceDemand61(p);assert.ok(demands.some(d=>d.sku===sku&&d.unit==='placa'));assert.equal(demands.some(d=>d.sku==='SER-PLC-NEO-01'||d.sku==='SER-PLA-OTRA-01'),false);
   }
-  const standalone=await f.sale('SER-PLC-NEO-01',3);assert.equal(standalone.summary.net,10500);assert.equal(standalone.saleLines[0].unit,'ml');await f.paid(standalone);const task=(await f.ok('/api/v61/operations')).tasks.find(t=>t.quoteId===standalone.id);assert.equal(task.quantity,3);assert.equal(task.payUnitRate,500);
+  const standalone=await f.sale('SER-PLC-NEO-01',3);assert.equal(standalone.summary.net,10500);assert.equal(standalone.saleLines[0].unit,'ml');await f.paid(standalone);const task=(await f.ok('/api/v61/operations')).tasks.find(t=>t.quoteId===standalone.id);assert.equal(task.quantity,3);assert.equal(task.payUnitRate,50);
  }finally{await f.close();}
 });
 test('V6.1 tareas automáticas, producción sin responsable y asignación posterior conserva cantidad y tarifa',async()=>{
  const f=await fixture();try{
   let p=await f.paid(await f.sale('SER-PLC-NEO-01',4));p=(await f.ok('/api/projects/'+p.id,'PATCH',{project:{status:'produccion'}})).project;
   let [seed]=(await f.ok('/api/v61/operations')).tasks;assert.equal(seed.operatorId,null);assert.equal(seed.quantity,4);
-  const e=(await f.ok('/api/v61/entries','POST',{taskId:seed.id,date:'2026-10-13',quantity:2},f.headers,201)).entry;assert.equal(e.payAmount,null);assert.equal(e.pendingUnitRate,500);assert.equal(e.minutes,0);
+  const e=(await f.ok('/api/v61/entries','POST',{taskId:seed.id,date:'2026-10-13',quantity:2},f.headers,201)).entry;assert.equal(e.payAmount,null);assert.equal(e.pendingUnitRate,50);assert.equal(e.minutes,0);
   const logistics=await f.login('logistica'),report=await f.ok('/api/v60/labor-payables?month=2026-10','GET',undefined,logistics.headers);assert.equal(report.totals.pendingResponsible,1);
   assert.equal((await f.request('/api/v60/labor-payments','POST',{entryIds:[e.id],date:'2026-10-14',reference:'QA'},f.headers)).status,400);
   await f.ok('/api/v61/services/'+f.svc(seed.serviceSku).id+'/pay-rate','PATCH',{payUnitRate:999});
   const responsible=(await f.ok('/api/v61/operators','POST',{name:'Subcontratista QA',kind:'contractor',areas:['slabs']})).operator;
   seed=(await f.ok('/api/v61/operations')).tasks[0];assert.equal((await f.request('/api/v61/tasks/'+seed.id+'/assign','POST',{operatorId:responsible.id,quantity:1,version:seed.version},f.headers)).status,400);
   const assigned=(await f.ok('/api/v61/tasks/'+seed.id+'/assign','POST',{operatorId:responsible.id,quantity:2,version:seed.version})).task;
-  const saved=await f.store.getV5('entry:'+e.id);assert.equal(saved.taskId,assigned.id);assert.equal(saved.operatorId,responsible.id);assert.equal(saved.payAmount,1000);assert.equal(saved.payRateSnapshot.unitRate,500);
+  const saved=await f.store.getV5('entry:'+e.id);assert.equal(saved.taskId,assigned.id);assert.equal(saved.operatorId,responsible.id);assert.equal(saved.payAmount,100);assert.equal(saved.payRateSnapshot.unitRate,50);
   const tasks=(await f.ok('/api/v61/operations')).tasks;assert.equal(tasks.length,2);assert.equal(tasks.reduce((n,t)=>n+t.quantity,0),4);assert.equal(tasks.find(t=>!t.operatorId).quantity,2);
   await f.ok('/api/v61/tasks/'+assigned.id+'/complete','POST',{version:assigned.version});assert.equal((await f.store.getProject(p.id)).project.status,'produccion');
   const remaining=tasks.find(t=>!t.operatorId);await f.ok('/api/v61/entries','POST',{taskId:remaining.id,date:'2026-10-13',quantity:2},f.headers,201);await f.ok('/api/v61/tasks/'+remaining.id+'/complete','POST',{version:remaining.version+1});assert.equal((await f.store.getProject(p.id)).project.status,'despacho');
-  const closed=await f.store.getV5('task:'+remaining.id);await f.ok('/api/v61/tasks/'+closed.id+'/assign','POST',{operatorId:responsible.id,quantity:2,version:closed.version});assert.equal((await f.ok('/api/v60/labor-payables?month=2026-10')).totals.pendingAmount,2000);
+  const closed=await f.store.getV5('task:'+remaining.id);await f.ok('/api/v61/tasks/'+closed.id+'/assign','POST',{operatorId:responsible.id,quantity:2,version:closed.version});assert.equal((await f.ok('/api/v60/labor-payables?month=2026-10')).totals.pendingAmount,200);
  }finally{await f.close();}
 });
 test('V6.1 no sobredimensiona tareas de tapacanto, protege avances concurrentes y no acepta redefinición manual',async()=>{
@@ -96,7 +96,7 @@ test('V6.1 avance de tarea antigua usa tarifa por unidad compatible y conserva r
   const p=await f.paid((await f.ok('/api/projects','POST',f.board(),f.headers,201)).project),seed=(await f.ok('/api/v61/operations')).tasks.find(t=>t.serviceSku==='SER-TAB-DIM-05');
   const t={...seed,id:'historical-task',release:'5.5',auto:false,operatorId:'historical-operator',serviceSku:'SER-0038',quantity:2,payUnitRate:null,serviceSnapshot:null};await f.store.putV5('task:'+seed.id,{...seed,status:'cancelled',quantity:0,required:false});await f.store.putV5('task:'+t.id,t);
   const historical={id:'prior-entry',taskId:t.id,quoteId:p.id,serviceSku:t.serviceSku,operatorId:t.operatorId,date:'2026-09-01',quantity:1,minutes:90,payRateSnapshot:{mode:'mixed',unitRate:90,hourRate:4000},payAmount:6090,validated:true};await f.store.putV5('entry:'+historical.id,historical);
-  const next=(await f.ok('/api/v61/entries','POST',{taskId:t.id,date:'2026-10-13',quantity:1},f.headers,201)).entry;assert.equal(next.payAmount,100);assert.deepEqual(await f.store.getV5('entry:'+historical.id),historical);assert.equal((await f.ok('/api/v61/operations')).tasks.filter(x=>x.serviceSku==='SER-TAB-DIM-05'&&x.status!=='cancelled').length,0);
+  const next=(await f.ok('/api/v61/entries','POST',{taskId:t.id,date:'2026-10-13',quantity:1},f.headers,201)).entry;assert.equal(next.payAmount,8);assert.deepEqual(await f.store.getV5('entry:'+historical.id),historical);assert.equal((await f.ok('/api/v61/operations')).tasks.filter(x=>x.serviceSku==='SER-TAB-DIM-05'&&x.status!=='cancelled').length,0);
  }finally{await f.close();}
 });
 test('V6.1 PostgreSQL migración repetible preserva datos previos, dimensiones, operadores y pagos',async()=>{
@@ -105,7 +105,7 @@ test('V6.1 PostgreSQL migración repetible preserva datos previos, dimensiones, 
   f=await fixture(db);const p=(await f.ok('/api/projects','POST',f.board(),f.headers,201)).project;
   await db.putV5('entry:historic',{id:'historic',date:'2026-09-01',quantity:2,payAmount:12345,payRateSnapshot:{mode:'mixed',unitRate:100,hourRate:900},validated:true});await db.putV5('operator:historic',{id:'historic',name:'Anterior',areas:['boards'],active:true});const c=await db.getV5('config');await db.putV5('config',{...c,defaultKerf:4.25});
   await f.ok('/api/v51/catalog/dimensions','POST',{ids:[f.m.id],changes:{plateLength:3000}});const before=await db.getProject(p.id),user=(await db.listUsers())[0];await initializeV61(db);await initializeV61(db);
-  assert.deepEqual(await db.getProject(p.id),before);assert.deepEqual((await db.listUsers())[0],user);assert.equal((await db.getV5('config')).defaultKerf,4.25);assert.equal((await db.getV5('entry:historic')).payAmount,12345);assert.equal((await db.getV5('operator:historic')).name,'Anterior');assert.equal((await db.listCatalogRevisions()).length,1);assert.equal((await db.getV5('v61:migration')).release,'6.1');
+  assert.deepEqual(await db.getProject(p.id),before);assert.deepEqual((await db.listUsers())[0],user);assert.equal((await db.getV5('config')).defaultKerf,4.25);assert.equal((await db.getV5('entry:historic')).payAmount,12345);assert.equal((await db.getV5('operator:historic')).name,'Anterior');assert.equal((await db.listCatalogRevisions()).filter(r=>!r.id.startsWith('matrix722-')).length,1);assert.equal((await db.getV5('v61:migration')).release,'6.1');
  }finally{if(f)await f.close();await pg.close();}
 });
 

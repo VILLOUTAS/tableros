@@ -19,7 +19,7 @@ export function permitted(user, action) {
   if (roles.includes('superadmin')) return true;
   if(['users','costs'].includes(action)&&roles.includes('admin')&&user?.permissions?.includes(action))return true;
   const grants = {
-    laborPayables:['admin','logistica','finanzas'], laborPayments:['admin','finanzas'], users: [], settings: ['admin'], shippingSettings:['admin'], costs: ['finanzas'], payRates:['admin','produccion','finanzas'],
+    dispatchTrips:['admin','logistica'], calendarMove:['admin','produccion','supervisor'], laborPayables:['admin','logistica','finanzas'], laborPayments:['admin','finanzas'], users: [], settings: ['admin'], shippingSettings:['admin'], costs: ['finanzas'], payRates:['admin','produccion','finanzas'],
     reports: ['admin','finanzas','supervisor','comercial','produccion','instalacion','logistica'],
     catalog: ['admin'], categories: ['admin'], salesPrices: ['admin'], products: ['admin'],
     quote: ['admin','comercial','cliente'], discount: ['admin','comercial'],
@@ -96,22 +96,23 @@ export function monthInChile(date) {
   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit'}).formatToParts(new Date(date));
   return `${parts.find(x=>x.type==='year').value}-${parts.find(x=>x.type==='month').value}`;
 }
-export function monthlyDashboard(projects, month, salesBasis='facturado_pagado', dispatches=[]) {
+export function monthlyDashboard(projects, month, salesBasis='facturado_pagado', dispatches=[],range=null) {
+  const inPeriod=value=>range?(()=>{const d=new Date(value).toLocaleDateString('en-CA',{timeZone:'America/Santiago'});return d>=range.start&&d<=range.end;})():monthInChile(value)===month;
   const sales={}, families={}, result={month,salesBasis,netSales:0,boards:0,slabs:0,edgeMeters:0,bevelMeters:0,miter45Meters:0,undatedSales:0,undatedProduction:0};
   for(const p of projects){
     const salesEvent=p.milestones?.[salesBasis];
-    if(salesEvent && monthInChile(salesEvent.at)===month){
+    if(salesEvent && inPeriod(salesEvent.at)){
       const net=Number(salesEvent.net)||0, seller=salesEvent.sellerName||p.assignedName||p.ownerName||'Sin comercial';
       sales[seller]=(sales[seller]||0)+net; result.netSales+=net;
       for(const [family,amount] of Object.entries(salesEvent.families||{[p.workType==='slabs'?'Placas':'Tableros']:net})) families[family]=(families[family]||0)+Number(amount||0);
     } else if(!salesEvent && ['facturado_pagado','produccion','despacho','entregado'].includes(p.project?.status)) result.undatedSales++;
     const production=p.milestones?.despacho;
-    if(production && monthInChile(production.at)===month){
+    if(production && inPeriod(production.at)){
       for(const field of ['boards','slabs','edgeMeters','bevelMeters','miter45Meters']) result[field]+=Number(production[field])||0;
     } else if(!production && ['despacho','entregado'].includes(p.project?.status)) result.undatedProduction++;
   }
   // Fletes son una familia independiente; no se suman por cada cotización del envío.
-  for(const d of dispatches){if(!d.includedInQuote && d.invoiceDate && d.invoiceNumber && monthInChile(`${d.invoiceDate}T12:00:00-03:00`)===month && d.status!=='cancelled'){
+  for(const d of dispatches){if(!d.includedInQuote && d.invoiceDate && d.invoiceNumber && inPeriod(`${d.invoiceDate}T12:00:00-03:00`) && d.status!=='cancelled'){
     const net=Number(d.quote?.net)||0;result.netSales+=net;families.Despachos=(families.Despachos||0)+net;sales[d.sellerName||'Despachos']=(sales[d.sellerName||'Despachos']||0)+net;
   }}
   return {...result,sales,families};

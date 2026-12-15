@@ -1,3 +1,4 @@
+import {optimizeDirectional722,CUT_POLICY722} from './v722-optimizer.js';
 import {optimizeDirectional721,CUT_POLICY721} from './v721-optimizer.js';
 import {manualLayout72} from './v72-layout.js';
 import {optimizeLayout71} from './v71-optimizer.js';
@@ -1109,10 +1110,11 @@ export function optimize(material, pieces, edgeBands, settings = {}) {
     );
     return { fragments: leftovers.length, largest };
   };
-  const directionalLayouts=settings.cutPolicy===CUT_POLICY721?layouts.map(layout=>optimizeDirectional721(layout,layoutMaterial,normalizedSettings.kerf,layout.plates[0]?.cutAxis==='transversal'?'X':'Y')):[];
+  const hasDirectionalPolicy=[CUT_POLICY721,CUT_POLICY722].includes(settings.cutPolicy),directionalOptimizer=settings.cutPolicy===CUT_POLICY722?optimizeDirectional722:optimizeDirectional721;
+  const directionalLayouts=hasDirectionalPolicy?layouts.map(layout=>directionalOptimizer(layout,layoutMaterial,normalizedSettings.kerf,layout.plates[0]?.cutAxis==='transversal'?'X':'Y')):[];
   if(settings.calculationVersion==='7.0')for(let i=0;i<layouts.length;i++)layouts[i]=improveLayout7(layouts[i],layoutMaterial,normalizedSettings.kerf);
-  if(['7.1','7.2'].includes(settings.calculationVersion)&&!(settings.cutPolicy===CUT_POLICY721&&normalizedSettings.optimizationMode!=='free'))for(let i=0;i<layouts.length;i++)layouts[i]=optimizeLayout71(layouts[i],layoutMaterial,normalizedSettings.kerf,layouts[i].plates[0]?.cutAxis==='transversal'?'X':'Y');
-  if(settings.cutPolicy===CUT_POLICY721){if(normalizedSettings.optimizationMode==='free')layouts.push(...directionalLayouts);else layouts.splice(0,layouts.length,...directionalLayouts);}
+  if(['7.1','7.2'].includes(settings.calculationVersion)&&!(hasDirectionalPolicy&&normalizedSettings.optimizationMode!=='free'))for(let i=0;i<layouts.length;i++)layouts[i]=optimizeLayout71(layouts[i],layoutMaterial,normalizedSettings.kerf,layouts[i].plates[0]?.cutAxis==='transversal'?'X':'Y');
+  if(hasDirectionalPolicy){if(normalizedSettings.optimizationMode==='free')layouts.push(...directionalLayouts);else layouts.splice(0,layouts.length,...directionalLayouts);}
   layouts.sort(
     (a, b) => {
       const aReusable = reusableScoreFor(a);
@@ -1130,7 +1132,7 @@ export function optimize(material, pieces, edgeBands, settings = {}) {
   const { plates, warnings } = layouts[0];
   const plateArea = rawPlate.plateLength * rawPlate.plateWidth;
   for (const plate of plates) {
-    if(settings.cutPolicy===CUT_POLICY721)plate.optimizationMode721=settings.manualLayout?.[material.id]?'manual':normalizedSettings.optimizationMode;
+    if(hasDirectionalPolicy)plate.optimizationMode721=settings.manualLayout?.[material.id]?'manual':normalizedSettings.optimizationMode;
     plate.trim = usable.trim;
     plate.rawPlateLength = rawPlate.plateLength;
     plate.rawPlateWidth = rawPlate.plateWidth;

@@ -1,4 +1,4 @@
-import {CUT_POLICY721} from './src/v721-optimizer.js';
+import {CUT_POLICY722} from './src/v722-optimizer.js';
 import {prepareSale55} from './v55-server.mjs';
 import { randomUUID } from 'node:crypto';
 import { optimizeProject, isStoneMaterial, createEdgeCodeMap } from './src/logic.js';
@@ -40,7 +40,7 @@ export function visibleCatalog(catalog,user) {
 export function settingsV5(settings, config, user) {
   const c=mergeConfig(config);
   const kerf=kerfValue(settings?.kerf,c.defaultKerf??3);
-  const clean={calculationVersion:V5,cutPolicy:CUT_POLICY721,kerf,edgeWastePercent:5,includeStoneMaterial:settings?.includeStoneMaterial===true,perimeterTrim:10,neolithTrim:30,
+  const clean={calculationVersion:V5,cutPolicy:CUT_POLICY722,kerf,edgeWastePercent:5,includeStoneMaterial:settings?.includeStoneMaterial===true,perimeterTrim:10,neolithTrim:30,
     optimizationMode:['longitudinal','transversal','free'].includes(settings?.optimizationMode)?settings.optimizationMode:'longitudinal'};
   if(settings?.manualLayout)clean.manualLayout=structuredClone(settings.manualLayout);
   clean.layoutStartMode=settings?.layoutStartMode==='manual'?'manual':'automatic';

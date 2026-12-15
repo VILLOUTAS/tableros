@@ -1,0 +1,313 @@
+{
+  "applicationVersion": "8.0.0",
+  "build": "viajes-despachos",
+  "calculationVersion": "7.2",
+  "verified_repository_commit": "a440a182bd49f403cb54b95277048db4c978fafa",
+  "compatible_updates": [
+    "7.2.0",
+    "7.2.1",
+    "7.2.2",
+    "7.2.2 CRM 20261215"
+  ],
+  "validation": {
+    "tests": 160,
+    "passed": 160,
+    "failed": 0,
+    "omitted": 0,
+    "build": "PASS",
+    "chromium": "PASS"
+  },
+  "source_matrix_sha256": "e5167b7ce82a8b355ae305a8a30ff513e8a83827a36cf5da1f2f7cae96f39464",
+  "files": [
+    {
+      "path": "ACTUALIZACION_V7.2.1.md",
+      "bytes": 4815,
+      "sha256": "b314c94b41d111f45a3c0e3b3ee33f97d122b8214db67584201b5cf7dc818ea8"
+    },
+    {
+      "path": "ACTUALIZACION_V7.2.2.md",
+      "bytes": 4407,
+      "sha256": "6f0187e407d603ac4febd2c62e8ae97cbb2259fa5f2d13f72fe8f8c23644aa3e"
+    },
+    {
+      "path": "ACTUALIZACION_V7.2.2_CRM.md",
+      "bytes": 6640,
+      "sha256": "f8b025ad6286dac8ea72145a9b58dc98c77d0958afe445aaba22b766c9911901"
+    },
+    {
+      "path": "ACTUALIZACION_V8.0.md",
+      "bytes": 7621,
+      "sha256": "97738f9852af851eff623f4fd4361a1e832f90f6665acd4ccdefed09c6d3d139"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3668,
+      "sha256": "9844b1b197b5b476435eee280b490a34e82eb7f0ba309bb9f7434ec47f657230"
+    },
+    {
+      "path": "SUBIR_A_GITHUB_Y_RENDER.txt",
+      "bytes": 1112,
+      "sha256": "521bce36f68bca6e67ccbea644a0cdfd4cb5cdc5d7fefeb8a032050ea9915ad0"
+    },
+    {
+      "path": "catalog/MATRIZ_SERVICIOS_20261214.xlsx",
+      "bytes": 20568,
+      "sha256": "e5167b7ce82a8b355ae305a8a30ff513e8a83827a36cf5da1f2f7cae96f39464"
+    },
+    {
+      "path": "docs/MANIFIESTO_V7.2.1.json",
+      "bytes": 3402,
+      "sha256": "ba6cbaa9d3d777f46f95469202119361d08b738cb30104273499f2f7b18c074f"
+    },
+    {
+      "path": "docs/MANIFIESTO_V7.2.2.json",
+      "bytes": 2955,
+      "sha256": "b0128e48758d4fe961850cda21341e4fbb7e879035e7aa1bd01d7b7e070b980d"
+    },
+    {
+      "path": "docs/MANIFIESTO_V7.2.2_CRM_20261215.json",
+      "bytes": 7873,
+      "sha256": "bff4e4b75c19380138c06ec1a423387a7e055d97e82714b6f26bed6d3861b53f"
+    },
+    {
+      "path": "docs/VALIDACION_V7.2.1.md",
+      "bytes": 2620,
+      "sha256": "300159d058316f49ce612472e26ee98726b69cc4d02026b33a713f9e6731b0cb"
+    },
+    {
+      "path": "docs/VALIDACION_V7.2.2.md",
+      "bytes": 3013,
+      "sha256": "42605cb5fbde2478381b3ce415a3e25f472d469b7d3be3734560513ad66720df"
+    },
+    {
+      "path": "docs/VALIDACION_V7.2.2_CRM.md",
+      "bytes": 1795,
+      "sha256": "78bcfe2f5b135f8ba2fc11357523bcc390a32f4d2af516555493adc259995b68"
+    },
+    {
+      "path": "docs/VALIDACION_V8.0.md",
+      "bytes": 2727,
+      "sha256": "e99307d30fe22737e13c3847db2afa48e4e3a94b2732359cd6fa1665edb8b917"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 86940,
+      "sha256": "3183bd46cd9c608b154e902c3eea4f2cd88ec14af3b0275e0d3bdc8c0d676139"
+    },
+    {
+      "path": "package.json",
+      "bytes": 1147,
+      "sha256": "0cb4af25a5ae6aa44d1798264eebb5f87e92560b7e134f95e4d181fc1cb9c72e"
+    },
+    {
+      "path": "scripts/import-matrix-v722.mjs",
+      "bytes": 2440,
+      "sha256": "de59224e9cfd57b9c84056244a32b49d502244af6314f290f0f40a5de3d576a0"
+    },
+    {
+      "path": "server.mjs",
+      "bytes": 109004,
+      "sha256": "12464d2b5a5b952aefd7417fd6cb38b7da81d10713c53380e2bb493996e5b77f"
+    },
+    {
+      "path": "src/logic.js",
+      "bytes": 90743,
+      "sha256": "60462ccc6f5fee3183391f8ee68bc2fc2c58d04b75d4794031efcad18d5fd973"
+    },
+    {
+      "path": "src/main.js",
+      "bytes": 212204,
+      "sha256": "cfb8d5174c83dcdc49d64143473ba864bfa974452e0b47da4a395cafac875ee9"
+    },
+    {
+      "path": "src/services.v722.generated.js",
+      "bytes": 138425,
+      "sha256": "4d8bbfb0d13f86caae327574089600fb3c195278a71508cf2dde4f9a028763fe"
+    },
+    {
+      "path": "src/v5-domain.js",
+      "bytes": 12255,
+      "sha256": "cf9e083ee2a3311c6141c99439dbaf2da9894ce75b991e76aa2c56d1ff5f97d0"
+    },
+    {
+      "path": "src/v5-ui.js",
+      "bytes": 38473,
+      "sha256": "b5d7c8b290fae322896b919bd99ae2bd5268c63f70894927b4f82ad5151bc2df"
+    },
+    {
+      "path": "src/v51-ui.js",
+      "bytes": 28370,
+      "sha256": "2cfbabb2b4c10553c4170d8905d1998b6a9f6325d99d27a326ed57f8846e70d3"
+    },
+    {
+      "path": "src/v55-ui.js",
+      "bytes": 35106,
+      "sha256": "6a8ada534ce36c0a3e705ac80c796b6aae13e5e12cf4d1db59658e7ae409b295"
+    },
+    {
+      "path": "src/v7-optimizer.js",
+      "bytes": 4557,
+      "sha256": "18eb09e48d745472d9cc63fa5770f21764c6e66b393be8bfbe0f8be282c072a9"
+    },
+    {
+      "path": "src/v7-ui.js",
+      "bytes": 23547,
+      "sha256": "ba6a7a9d91bc63cf90e8d0bed172f275898b0a57a82aa6c0f1ba2523a6f339e8"
+    },
+    {
+      "path": "src/v71-calendar-ui.js",
+      "bytes": 8570,
+      "sha256": "4d5d00118d91c53b3544c10254b2f45618937864cc8bcc7cba9895a8557df4f8"
+    },
+    {
+      "path": "src/v71-calendar.js",
+      "bytes": 4291,
+      "sha256": "445b3ba9398526ffcea9a5122a155bb3bc5d57dffc320144710251e91a7ecea0"
+    },
+    {
+      "path": "src/v72.css",
+      "bytes": 1566,
+      "sha256": "89082c88d2aac4fc93440caa5a6c4bd27374fb3b9945a04a73fbfdddc2fdafef"
+    },
+    {
+      "path": "src/v721-optimizer.js",
+      "bytes": 5467,
+      "sha256": "2e941ef0ceca523bfc960e47dfab0d413bb138f66200d2e3acaa0bedcf92000e"
+    },
+    {
+      "path": "src/v722-optimizer.js",
+      "bytes": 3264,
+      "sha256": "6a779bd4137ccfe8d68d758d0b50410af179c5aad212a56089442c54673c1602"
+    },
+    {
+      "path": "src/v722-planning-ui.js",
+      "bytes": 9721,
+      "sha256": "0f459c0f0763cfdfa2ecbc033d1f4956f93cba1c5fc494a15f7776c9a26e87d5"
+    },
+    {
+      "path": "src/v722-planning.js",
+      "bytes": 6442,
+      "sha256": "0b60bab4f5b977978a55e0f8b6bf76109b824f62979cb04c87cbbdea1e511b99"
+    },
+    {
+      "path": "src/v723-calendar-ui.js",
+      "bytes": 5063,
+      "sha256": "f34aeea70b51e8c7517035b948c0c993cf22cf47899cccf5383ce7ddf14c3c8c"
+    },
+    {
+      "path": "src/v723-calendar.js",
+      "bytes": 5278,
+      "sha256": "432fd5f4ef72a9ca63b34cc7c5b84f3688475de8b7bd24c26a02adce9351ca5b"
+    },
+    {
+      "path": "src/v723.css",
+      "bytes": 2029,
+      "sha256": "541f466de7f315fb48000caeded95791f632e0885325eb61aef5b056e2cff814"
+    },
+    {
+      "path": "src/v8-domain.js",
+      "bytes": 3766,
+      "sha256": "7ee538fec114ed5b0ad07f56b6f61e0ea16e208900eaad9468ccc77beba5e3fb"
+    },
+    {
+      "path": "src/v8-state.js",
+      "bytes": 313,
+      "sha256": "fbb8c7ee0c12681212062c3b0e084cd67989d24e72272e2e9ee500df5db56491"
+    },
+    {
+      "path": "src/v8-ui.js",
+      "bytes": 19865,
+      "sha256": "db4ea97a129e550ced39b302cdff89784a070cbc98f5ba5554e4b902731e8909"
+    },
+    {
+      "path": "src/v8.css",
+      "bytes": 1321,
+      "sha256": "d6b8963e6e19b6ffc164dc0d2ea052e887de63ddaa70191d3f662f16a26e9a95"
+    },
+    {
+      "path": "tests/planning722.test.mjs",
+      "bytes": 10900,
+      "sha256": "01ab27539308fed0938717825ad36ae46619eecf497e1b2fb71091211713e980"
+    },
+    {
+      "path": "tests/v51.test.mjs",
+      "bytes": 12215,
+      "sha256": "07bce307992b3e52d430c456cc888f4a5ffd20c65a0a7c6ddd7d468c0adb4cd0"
+    },
+    {
+      "path": "tests/v55.test.mjs",
+      "bytes": 18086,
+      "sha256": "6fc0a9ed1b4f97626cacb28f2ea011239b7244c9ff128d76cd2fd03610ca71ea"
+    },
+    {
+      "path": "tests/v60.test.mjs",
+      "bytes": 10717,
+      "sha256": "d6ca9cc9316fb6373ae82552c7e258f7660cdcc3e7d79db603c44eef684e1bb8"
+    },
+    {
+      "path": "tests/v61.test.mjs",
+      "bytes": 19210,
+      "sha256": "fdc44046b310b70dba16f9e861c53b38a350fd6616dbdc036f82d1e82af84a19"
+    },
+    {
+      "path": "tests/v7.test.mjs",
+      "bytes": 29612,
+      "sha256": "a6aaf05d859b2581e0fa6b09ff819bf99993410d2946cc3e53f77b33a5d3d7a3"
+    },
+    {
+      "path": "tests/v721.test.mjs",
+      "bytes": 8035,
+      "sha256": "f7c5002856478daad349c188a6634fcb19070a45cafda40933da0316472c4aa9"
+    },
+    {
+      "path": "tests/v722.test.mjs",
+      "bytes": 8804,
+      "sha256": "2b643cf3eb9d25036bce1d1eb5473a29b87738522097fb2cafb185f05f6533c6"
+    },
+    {
+      "path": "tests/v723.test.mjs",
+      "bytes": 12201,
+      "sha256": "b851fea4adcd0bb274aa140de5e206cf0f4c93bbabc4c225165e17fb8d61a369"
+    },
+    {
+      "path": "tests/v8.test.mjs",
+      "bytes": 17484,
+      "sha256": "dd56eed6112e855855bb9a221e7d3dee0e4ffe79eb77d8ac43479e707735c120"
+    },
+    {
+      "path": "v5-server.mjs",
+      "bytes": 16439,
+      "sha256": "5cd7605ebcc9ba6f733cc492dc3dfca5c3932a1135c79ebd592257104e5c872d"
+    },
+    {
+      "path": "v51-server.mjs",
+      "bytes": 8820,
+      "sha256": "aa05ed68a99f95fb3c641b3dfe23b14368b0cde522a98fafc403941ce63f5a8b"
+    },
+    {
+      "path": "v7-server.mjs",
+      "bytes": 25585,
+      "sha256": "34c0ee977199008bbbad4ee4921b4db17d98227ab70aa61e1b2429f80d09f510"
+    },
+    {
+      "path": "v722-matrix-server.mjs",
+      "bytes": 1522,
+      "sha256": "68caba1819965a29eb193f3c6fecf2b65e516c50ed6c9e322eeb1245d2a23bbb"
+    },
+    {
+      "path": "v722-planning-server.mjs",
+      "bytes": 6956,
+      "sha256": "0ea1e65d4b6c8d5c1efb41bafaf6f28b5c897740b5290c450c016555952d4674"
+    },
+    {
+      "path": "v723-server.mjs",
+      "bytes": 4457,
+      "sha256": "691fe91ba1e43d6e0b323b22d6f57faf1710fd3bc266305bcb80b641205f95d9"
+    },
+    {
+      "path": "v8-server.mjs",
+      "bytes": 11681,
+      "sha256": "3f815a2a8983e28905f860fe8c162f49ff020f2e3b4f94cc26f96f0a3c04a97d"
+    }
+  ]
+}

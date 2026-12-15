@@ -44,13 +44,13 @@ test('V5.1 PostgreSQL: dimensiones atómicas, servicios y fechas históricas en 
     r=await f.request('/api/v51/schedules','GET',undefined,f.headers);assert.equal(r.body.schedules.length,1);assert.equal(r.body.schedules[0].startDate,'2026-10-09');
     r=await f.request('/api/v51/catalog/dimensions','POST',{ids:[m.id,slab.id],changes:{plateLength:3000}},f.headers);assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(r.body.updated,2);
     assert.deepEqual((await database.getProject(p.id)).calculationSnapshot,p.calculationSnapshot);
-    const rev=await database.listCatalogRevisions();assert.equal(rev.length,2);
+    const rev=(await database.listCatalogRevisions()).filter(r=>!r.id.startsWith('matrix722-'));assert.equal(rev.length,2);
     const untouched=currentCatalog.materials.find(x=>x.id!==m.id&&x.id!==slab.id&&!x.dimensionsPending);
-    r=await f.request('/api/v51/catalog/dimensions','POST',{ids:[untouched.id,m.id],changes:{plateWidth:1200}},f.headers);assert.equal(r.status,409);assert.equal((await database.listCatalogRevisions()).length,2);
+    r=await f.request('/api/v51/catalog/dimensions','POST',{ids:[untouched.id,m.id],changes:{plateWidth:1200}},f.headers);assert.equal(r.status,409);assert.equal((await database.listCatalogRevisions()).filter(r=>!r.id.startsWith('matrix722-')).length,2);
     const svc=(await f.request('/api/catalog','GET',undefined,f.headers)).body.services.find(s=>s.sku==='SER-TAB-DIM-05'&&s.active);
     r=await f.request('/api/admin/catalog/service/'+svc.id,'PATCH',{product:{netPrice:650}},f.headers);assert.equal(r.status,200,JSON.stringify(r.body));
     r=await f.request('/api/v5/config','GET',undefined,f.headers);assert.equal(r.body.services.edge04.price,650);
-    await initializeV51(database);assert.equal((await database.listCatalogRevisions()).length,3);
+    await initializeV51(database);assert.equal((await database.listCatalogRevisions()).filter(r=>!r.id.startsWith('matrix722-')).length,3);
   }finally{if(f)await f.close();await pg.close();}
 });
 test('V5.1 tapacanto: 102% material, 100% servicio y descuentos con mínimo independiente',()=>{
@@ -72,7 +72,7 @@ test('V5.1 API respeta disco 2–5, mantiene historial y revisa dimensiones en b
     let r=await f.request('/api/projects','POST',sample(),f.headers);assert.equal(r.status,201,JSON.stringify(r.body));let p=r.body.project;assert.equal(p.settings.kerf,4.2);assert.equal(p.settings.bladeThickness,undefined);
     const old=structuredClone(p);
     for(const kerf of [1.9,5.1,'abc']){r=await f.request('/api/projects','POST',{...sample(),settings:{kerf}},f.headers);assert.equal(r.status,400,JSON.stringify(r.body));}
-    r=await f.request('/api/v51/catalog/dimensions','POST',{ids:[m.id,'does-not-exist'],changes:{plateLength:2700}},f.headers);assert.equal(r.status,409);assert.equal((await f.store.listCatalogRevisions()).length,0);
+    r=await f.request('/api/v51/catalog/dimensions','POST',{ids:[m.id,'does-not-exist'],changes:{plateLength:2700}},f.headers);assert.equal(r.status,409);assert.equal((await f.store.listCatalogRevisions()).filter(r=>!r.id.startsWith('matrix722-')).length,0);
     r=await f.request('/api/v51/catalog/dimensions','POST',{ids:[m.id],changes:{plateLength:2700,plateWidth:1900}},f.headers);assert.equal(r.status,200,JSON.stringify(r.body));const revisedId=r.body.ids[0];
     r=await f.request(`/api/projects/${p.id}`,'PATCH',{comments:'Corrección descriptiva'},f.headers);assert.equal(r.status,200);assert.deepEqual(r.body.project.summary,old.summary);assert.deepEqual(r.body.project.calculationSnapshot,old.calculationSnapshot);p=r.body.project;
     r=await f.request(`/api/projects/${p.id}`,'PATCH',{pieces:p.pieces.map(x=>({...x,width:350}))},f.headers);assert.equal(r.status,200,JSON.stringify(r.body));p=r.body.project;assert.equal(p.revisionNo,2);assert.equal(p.materialId,revisedId);assert.equal(p.priceSnapshot.materials[0].plateWidth,1900);assert.deepEqual(p.history[0].calculationSnapshot,old.calculationSnapshot);

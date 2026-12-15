@@ -42,8 +42,8 @@ function attempt(source,m,k,trans,order,style,budget){
  return finish(plates,m,k,trans);
 }
 function score(layout){return [layout.warnings.length,layout.plates.length,-Math.max(0,...layout.plates.flatMap(leftovers7).map(r=>r.width*r.height)),layout.plates.reduce((n,p)=>n+cuts7(p).length,0)];}
-export function optimizeDirectional721(legacy,m,k,axis){
- if(legacy.warnings.length)return legacy;const trans=axis==='X',source=legacy.plates.flatMap(p=>p.pieces),budget={left:2000000};let best=baseline(legacy,m,k,trans);
- for(const order of source.length>800?[0,1]:[0,1,2,3])for(const style of [0,1]){if(budget.left<0)break;const candidate=attempt(source,m,k,trans,order,style,budget);if(candidate&&less(score(candidate),score(best)))best=candidate;}
+export function optimizeDirectional721(legacy,m,k,axis,postprocess=layout=>layout){
+ if(legacy.warnings.length)return legacy;const trans=axis==='X',source=legacy.plates.flatMap(p=>p.pieces),budget={left:2000000};let best=postprocess(baseline(legacy,m,k,trans));
+ for(const order of source.length>800?[0,1]:[0,1,2,3])for(const style of [0,1]){if(budget.left<0)break;const packed=attempt(source,m,k,trans,order,style,budget),candidate=packed&&postprocess(packed);if(candidate&&less(score(candidate),score(best)))best=candidate;}
  return best;
 }

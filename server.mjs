@@ -1,3 +1,7 @@
+import {registerV8Routes} from './v8-server.mjs';
+import {initializeMatrix722} from './v722-matrix-server.mjs';
+import {registerPlanning722Routes} from './v722-planning-server.mjs';
+import {registerV723Routes} from './v723-server.mjs';
 import {registerV72Routes} from './v72-server.mjs';
 import {initializeV7,registerV7Routes} from './v7-server.mjs';
 import {registerCatalog7} from './v7-catalog.mjs';
@@ -256,7 +260,7 @@ function normalizeCatalogProduct(productType, body = {}, current = {}) {
   const name = String(source.name || "").trim();
   if(productType==='service'){
     for(const key of ['netPrice','minPrice','purchasePrice'])if(source[key]!=null&&source[key]!==''&&(!Number.isFinite(Number(source[key]))||Number(source[key])<0))throw fail('Revisa el valor de '+key+'.');
-    if(source.taskArea&&!['boards','slabs','installations'].includes(source.taskArea))throw fail('Área de servicio inválida.');
+    if(source.taskArea&&!['boards','slabs','installations','fabrication','general','postSale'].includes(source.taskArea))throw fail('Área de servicio inválida.');
   }
   if(['accessory','service'].includes(productType))return {...catalogExtra(source),sku,name,description:String(source.description||''),categoryId:String(source.categoryId||'bisagras'),categoryName:String(source.categoryName||'Herrajes'),plateLength:catalogNumber(source.plateLength),plateWidth:catalogNumber(source.plateWidth),thickness:catalogNumber(source.thickness),netPrice:source.netPrice==null||source.netPrice===''?null:catalogNumber(source.netPrice),minPrice:source.minPrice==null||source.minPrice===''?null:catalogNumber(source.minPrice),purchasePrice:source.purchasePrice==null||source.purchasePrice===''?null:catalogNumber(source.purchasePrice),image:String(source.image||''),supplierCode:String(source.supplierCode||'')};
   if (productType === "board") {
@@ -1544,6 +1548,7 @@ export async function createApplication({ store, useMemory = false } = {}) {
   await initializeV51(database);
   await initializeV61(database);
   await initializeV7(database);
+  await initializeMatrix722(database,buildRuntimeCatalog);
 
   const app = express();
   app.set("trust proxy", 1);
@@ -1649,6 +1654,9 @@ export async function createApplication({ store, useMemory = false } = {}) {
     res.set('Cache-Control','no-store');
     next();
   });
+  registerV8Routes(app,{db:database,authenticate,csrf,buildCatalog:store=>buildRuntimeCatalog(store||database),canReadProject});
+  registerPlanning722Routes(app,{db:database,authenticate,csrf});
+  registerV723Routes(app,{db:database,authenticate,csrf,canReadProject});
   registerV72Routes(app,{db:database,authenticate,csrf,canReadProject});
   registerV7Routes(app,{db:database,authenticate,csrf,buildCatalog:()=>buildRuntimeCatalog(database),canReadProject,projectRecord,prepareProjectV5});
   registerCatalog7(app,{db:database,authenticate,csrf,buildCatalog:()=>buildRuntimeCatalog(database),normalizeCatalogProduct,catalogProductError});
@@ -1761,7 +1769,7 @@ export async function createApplication({ store, useMemory = false } = {}) {
   };
 
   app.get("/api/health", (_request, response) => {
-    response.json({ ok: true, version:'7.2.1', database: databaseUrl ? "postgresql" : "memoria-local" });
+    response.json({ ok: true, version:'8.0.0', build:'viajes-despachos', database: databaseUrl ? "postgresql" : "memoria-local" });
   });
 
   app.get("/api/catalog", async (_request, response) => {
